@@ -222,3 +222,50 @@ body.booting > :not(#bootLoading){visibility:hidden!important;pointer-events:non
 @media (max-width:800px) and (pointer:coarse){
  body:not(:has(.pad-status.connected)) main kbd,body:not(:has(.pad-status.connected)) .settings-dialog kbd{display:none!important}
 }
+
+/* Quick Play: one game, compact controls and meaningful feedback. */
+.quick-hub{grid-column:1/-1;grid-row:1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 8px;border:1px solid #31475b;background:#132131;border-radius:9px}
+.quick-hub-stats,.quick-hub-buttons{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.quick-hub-stats{font-size:13px;font-weight:700;color:#bde4f1}.quick-hub-stats span:empty{display:none}
+.quick-hub-buttons button{font-size:12px;min-height:34px;padding:5px 10px}
+#setupScreen.active{grid-template-rows:auto minmax(0,1fr) auto}
+#setupScreen .setup-left,#setupScreen .setup-right{grid-row:2}
+#setupScreen .setup-actions{grid-row:3}
+.quick-live-hud{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:5px 8px;font-size:13px;flex:none;color:#d6e6f5}
+.quick-live-hud label{display:flex;align-items:center;gap:7px}
+.quick-live-hud progress,.quick-live-hud meter{width:100px;accent-color:#50dcea}
+.quick-live-hud meter{accent-color:#ffca63}
+.route-legend{font-size:11px;color:#b8cadd;line-height:1.3}
+.quick-score{display:grid;gap:4px;font-size:13px;color:#c2d9e8;margin:6px 0;text-align:center}
+.quick-score strong{font-size:clamp(15px,2vw,24px);color:#74e6c7}
+.quick-score span:empty{display:none}
+.quick-result-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;flex:none;margin:4px 0}
+.quick-result-actions button{min-height:38px;font-size:13px;padding:7px 12px}
+.quick-result-actions button:disabled{opacity:.45;cursor:not-allowed}
+.tutorial-modal[hidden]{display:none!important}
+.tutorial-kicker{font-size:12px;color:#68dbe9;font-weight:800;letter-spacing:.1em}
+#tutorialTitle{font-size:23px;text-align:left;margin:10px 0}
+#tutorialText{font-size:17px;line-height:1.5;color:#cfdfed}
+@media(max-width:800px){
+ .quick-hub{order:0;display:grid;gap:8px;padding:10px}
+ .mobile-guide{order:-1}
+ .quick-hub-stats{justify-content:space-between;font-size:12px}
+ .quick-hub-buttons{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:5px}
+ .quick-hub-buttons button{font-size:12px;min-height:44px;line-height:1.2;padding:5px 3px}
+ #strategyGroup .strategy b{font-size:13px;line-height:1.2}
+ #strategyGroup .strategy small{font-size:11px}
+ .quick-live-hud{order:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;background:#132131;border-radius:8px;margin-bottom:8px}
+ .quick-live-hud label{flex-wrap:wrap;justify-content:center;font-size:12px}
+ .quick-live-hud label.route-toggle{grid-column:1/-1;min-height:30px}
+ .quick-live-hud progress,.quick-live-hud meter{width:100%}
+ #liveScreen .live-head{order:1}
+ #liveScreen .live-actions{order:2;position:sticky;top:142px;z-index:9;background:#0b111a;padding:6px 0}
+ #liveScreen .pause-tools{order:3;background:#172739;border-radius:8px;margin:4px 0 8px}
+ #liveScreen .live-grid{order:4}
+ #liveScreen .live-status{order:5}
+ #liveScreen.paused #truthCanvas{touch-action:pan-y}
+ .quick-result-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:7px}
+ .quick-result-actions button{min-height:44px;font-size:13px}
+ #baselineBtn{grid-column:1/-1}
+ .quick-score{font-size:14px}
+}
