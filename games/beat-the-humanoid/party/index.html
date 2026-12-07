@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Party Challenge · Beat the Humanoid</title>
-<link rel="stylesheet" href="./party.css">
+<link rel="stylesheet" href="./party.css?v=2">
 </head>
 <body>
 <main>
@@ -15,8 +15,8 @@
   <button id="login" type="button">Sign in as host</button>
   <form id="create" hidden>
     <label>Maze <select id="maze" required></select></label>
-    <label>Robot <select id="robot"><option value="periodic">The Clock</option><option value="age">The Historian</option><option value="uncertainty">The Detective</option></select></label>
-    <label>Difficulty <select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
+    <label>Robot <select id="robot"><option value="player">Player chooses</option><option value="periodic">The Clock</option><option value="age">The Historian</option><option value="uncertainty">The Detective</option></select></label>
+    <label>Difficulty <select id="difficulty"><option value="player">Player chooses</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
     <button>Create lobby</button>
   </form>
   <section id="controls" hidden>
@@ -31,7 +31,7 @@
   <section id="ranking" hidden>
     <h2>Live ranking</h2>
     <p id="count"></p>
-    <ol id="scores"></ol>
+    <ol id="scores" role="list"></ol>
   </section>
 </section>
 <section id="player" hidden>
@@ -42,6 +42,6 @@
   <a id="play" hidden>Play the challenge</a>
 </section>
 </main>
-<script type="module" src="./lobby.js"></script>
+<script type="module" src="./lobby.js?v=2"></script>
 </body>
 </html>

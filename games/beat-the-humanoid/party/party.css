@@ -13,5 +13,34 @@ button:disabled { opacity: .5; cursor: default; }
 #play { display: inline-block; }
 #qr { display: block; width: min(100%, 250px); height: auto; margin-bottom: .8rem; }
 #controls a, #controls button { margin: .25rem .4rem .25rem 0; }
-#scores li { padding: .4rem .5rem; border-bottom: 1px solid #34465c; overflow-wrap: anywhere; }
+#ranking {
+  background: linear-gradient(145deg, #192d43, #101a2c 65%);
+  border: 1px solid #354b65;
+  box-shadow: 0 16px 36px #070d1660;
+}
+#ranking h2 { margin-bottom: .25rem; }
+#count { color: #b3c3d6; margin: 0 0 1rem; }
+#scores { list-style: none; display: grid; gap: .55rem; margin: 0; padding: 0; }
+#scores li {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(.7rem, 3vw, 1.5rem);
+  padding: .75rem clamp(.65rem, 3vw, 1.2rem);
+  border: 1px solid #3a4d65;
+  border-radius: .65rem;
+  background: #19273b;
+}
+.rank-place, .rank-score { font-variant-numeric: tabular-nums; font-weight: 750; }
+.rank-place {
+  display: grid;
+  place-items: center;
+  min-height: 2rem;
+  border-radius: .4rem;
+  color: #b8cbe2;
+  background: #253a53;
+}
+.rank-name { overflow-wrap: anywhere; font-weight: 650; }
+.rank-score { justify-self: end; color: #8deaff; white-space: nowrap; }
+#scores li:first-child .rank-place { color: #152235; background: #8deaff; }
 [hidden] { display: none !important; }

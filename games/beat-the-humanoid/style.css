@@ -392,9 +392,15 @@ body:has(#liveScreen.active) .browser-banner,body:has(#liveScreen.active) #padSt
  #liveScreen .live-actions{position:sticky;bottom:0;z-index:9;background:#0b111a;padding:6px 0}
 }
 
-.party-match :is(#prevMaze, #nextMaze, #mazeStrip, #heroPrev, #heroNext, #nextStage, #experimentReviewBtn) {
+.party-match :is(#nextStage, #experimentReviewBtn),
+.party-fixed-maze :is(#prevMaze, #nextMaze),
+.party-fixed-robot :is(#heroPrev, #heroNext) {
   visibility: hidden;
 }
-.party-match :is(#heroRing, #strategyGroup) { pointer-events: none; }
+.party-fixed-maze :is(#mazeStrip, #mazeIdentity, #mazeType),
+.party-fixed-robot :is(.hero-card[hidden], .strategy[hidden]) {
+  display: none !important;
+}
+.party-fixed-robot :is(#heroRing, #strategyGroup) { pointer-events: none; }
 .browser-banner #partyLink { white-space: nowrap; }
 #partyStatus:empty { display: none; }

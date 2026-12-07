@@ -9,8 +9,14 @@ export async function connect(code) {
   const player = playerSnapshot.val();
   if (!meta || !player) throw Error('Join the party from the lobby first.');
   if (meta.phase !== 'playing') throw Error('The host has not opened play or the party has ended.');
+  const selected = value => value === 'player' ? null : value;
   return {
-    config: { maze_id: meta.maze_id, strategy: meta.strategy, difficulty: meta.difficulty, seed: meta.seed },
+    config: {
+      maze_id: selected(meta.maze_id),
+      strategy: selected(meta.strategy),
+      difficulty: selected(meta.difficulty),
+      seed: meta.seed
+    },
     subscribe: callback => fb.onValue(metaRef, snapshot => callback(snapshot.val()?.phase === 'playing'),
       () => callback(false)),
     async assertPlaying() {

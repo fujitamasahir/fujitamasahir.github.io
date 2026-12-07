@@ -17,17 +17,29 @@ async function initializeParty() {
  const link = $('partyLink');
  const lobby = new URL('./party/', location.href);
  lobby.searchParams.set('join', partyCode);
+ lobby.searchParams.set('view', 'lobby');
  link.href = lobby.href;
  link.textContent = 'Return to party lobby';
  try {
-  const { connect } = await import('./party/game-session.js');
+  const { connect } = await import('./party/game-session.js?v=2');
   const session = await connect(partyCode);
-  const index = catalog.findIndex(maze => maze.id === session.config.maze_id);
+  const config = session.config;
+  const index = config.maze_id === null ? mazeIndex : catalog.findIndex(maze => maze.id === config.maze_id);
   if (index < 0) throw Error('This party maze is unavailable.');
-  await applyQuickChallenge(session.config);
+  if (config.maze_id !== null) setMaze(index);
+  if (config.difficulty !== null) setDifficulty(config.difficulty);
+  if (config.strategy !== null) selectHero(config.strategy);
+  await validate();
   partySession = session;
   partyPlaying = true;
   document.body.classList.add('party-match');
+  document.body.classList.toggle('party-fixed-maze', config.maze_id !== null);
+  document.body.classList.toggle('party-fixed-robot', config.strategy !== null);
+  if (config.strategy !== null) {
+   for (const element of document.querySelectorAll('[data-character], [data-strategy]')) {
+    element.hidden = (element.dataset.character ?? element.dataset.strategy) !== config.strategy;
+   }
+  }
   $('partyStatus').textContent = 'Party matchup · build your challenge';
   session.subscribe(playing => {
    partyPlaying = playing;
@@ -50,7 +62,7 @@ async function submitPartyResult(result) {
   if (request === partyScoreRequest) output.textContent = error.message;
  }
 }
-const quickConfig=()=>{const maze_id=current().id,selected=specialChallenge?.maze_id===maze_id&&specialChallenge.strategy===strategy&&specialChallenge.difficulty===difficulty;return {maze_id,strategy,difficulty,seed:selected?specialChallenge.seed:quickPlay.seed(maze_id,strategy,difficulty),day:selected?specialChallenge.day:undefined}};
+const quickConfig=()=>{const maze_id=current().id,selected=specialChallenge?.maze_id===maze_id&&specialChallenge.strategy===strategy&&specialChallenge.difficulty===difficulty;return {maze_id,strategy,difficulty,seed:partySession?.config.seed??(selected?specialChallenge.seed:quickPlay.seed(maze_id,strategy,difficulty)),day:selected?specialChallenge.day:undefined}};
 function refreshQuick(){if(catalog.length)quickPlay.updateSetup(quickConfig(),catalog.length)}
 const colors={wall:'#263647',free:'#101a26',unknown:'#5f6978',memoryFree:'#174247',memoryWall:'#60413a',object:'#f19a43',ped:'#f26970',cyan:'#49e0eb',gold:'#ffca63',robot:'#64b4ff'};
 async function api(url,options={}){return browserGame.api(url,options)}
@@ -103,7 +115,7 @@ async function place(cell,remove=false,kind=tool){
 }
 function moveCursor(dx,dy){const m=current();cursor=[Math.max(0,Math.min(m.width-1,cursor[0]+dx)),Math.max(0,Math.min(m.height-1,cursor[1]-dy))];renderEditor()}
 function cycleStrategy(delta){const i=HERO_NAMES.indexOf(strategy);selectHero(HERO_NAMES[(i+delta+3)%3],delta)}
-function setMaze(n,special=false){if(partySession||editing||starting||settingsOpen||!catalog.length)return;const next=(n+catalog.length)%catalog.length;specialChallenge=null;revision++;mazeIndex=next;cursor=[Math.min(cursor[0],current().width-1),Math.min(cursor[1],current().height-1)];clearEdits();refreshQuick()}
+function setMaze(n,special=false){if(partySession?.config.maze_id||editing||starting||settingsOpen||!catalog.length)return;const next=(n+catalog.length)%catalog.length;specialChallenge=null;revision++;mazeIndex=next;cursor=[Math.min(cursor[0],current().width-1),Math.min(cursor[1],current().height-1)];clearEdits();refreshQuick()}
 function cycleMaze(delta){const count=catalog.length;if(!count)return;setMaze(mazeIndex>=count?(delta>0?0:count-1):(mazeIndex+delta+count)%count)}
 function pointerCell(e){
  const canvas=e.currentTarget,r=canvas.getBoundingClientRect(),d=dimensions(canvas,current());
@@ -328,7 +340,7 @@ function stopHeroMotion(){
  heroCards.forEach(card=>card.classList.remove('motion-playing'));
 }
 function selectHero(name,direction=0){
- if (partySession && name !== strategy) return;
+ if (partySession?.config.strategy && name !== strategy) return;
  if(!HERO_NAMES.includes(name)||!$('setupScreen').classList.contains('active')||settingsOpen)return;
  if(name===strategy&&!direction){playHeroMotion(name);return}
  stopHeroMotion();
@@ -414,7 +426,8 @@ function syncDifficulty(){
  setTitle();
 }
 function renderDifficultyOptions(){
- $('difficultyOptions').replaceChildren(...LEVELS.map(name=>{
+ const available = partySession?.config.difficulty ? [difficulty] : LEVELS;
+ $('difficultyOptions').replaceChildren(...available.map(name=>{
   const rule=difficultyRules[name],b=document.createElement('button');b.type='button';b.className='difficulty-option'+(name===pendingDifficulty?' selected':'');
   b.dataset.level=name;b.setAttribute('aria-pressed',String(name===pendingDifficulty));
   const title=document.createElement('b'),desc=document.createElement('small');title.textContent=name.toUpperCase();desc.textContent=rule.step_limit+' steps · '+rule.max_observations+' scans · '+rule.max_static_objects+' objects · '+rule.max_pedestrians+' pedestrians';
@@ -423,14 +436,14 @@ function renderDifficultyOptions(){
 }
 function openSettings(){if(settingsOpen||editing||starting||!rules()||!$('tutorialModal').hidden||!$('localScoreModal').hidden||!$('setupScreen').classList.contains('active'))return;pendingDifficulty=difficulty;resetDifficultyStick();settingsOpen=true;renderDifficultyOptions();$('settingsModal').hidden=false}
 function closeSettings(){resetDifficultyStick();settingsOpen=false;$('settingsModal').hidden=true}
-function moveDifficulty(delta){pendingDifficulty=LEVELS[(LEVELS.indexOf(pendingDifficulty)+delta+LEVELS.length)%LEVELS.length];renderDifficultyOptions()}
+function moveDifficulty(delta){if(partySession?.config.difficulty)return;pendingDifficulty=LEVELS[(LEVELS.indexOf(pendingDifficulty)+delta+LEVELS.length)%LEVELS.length];renderDifficultyOptions()}
 function changeDifficulty(delta){if(editing||starting||settingsOpen)return;setDifficulty(LEVELS[(LEVELS.indexOf(difficulty)+delta+LEVELS.length)%LEVELS.length]);}
 async function applyQuickChallenge(c){if(partySession||starting||editing||settingsOpen||!catalog.length)return;const i=catalog.findIndex(m=>m.id===c.maze_id);if(i<0)return;setMaze(i,true);setDifficulty(c.difficulty);selectHero(c.strategy);specialChallenge=c;refreshQuick();await validate()}
 $('localBoardBtn').onclick=()=>{if(catalog.length)quickPlay.openBoard(quickConfig())};
 $('dailyBtn').onclick=()=>applyQuickChallenge(quickPlay.daily(catalog)).then(()=>toast('Daily challenge selected · UTC date')).catch(e=>toast(e.message));
 $('nextStage').onclick=async()=>{await backToEditor(false);if($('setupScreen').classList.contains('active'))cycleMaze(1)};
 function setDifficulty(next){
- if (partySession) return;
+ if (partySession?.config.difficulty) return;
  if(next!==difficulty){
   difficulty=next;revision++;
   const before=objects.length+pedestrians.length,rule=rules();

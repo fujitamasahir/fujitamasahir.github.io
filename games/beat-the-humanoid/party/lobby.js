@@ -3,6 +3,7 @@ const status = message => { $('status').textContent = message; };
 const query = new URLSearchParams(location.search);
 const joinCode = query.get('join');
 const hostCode = query.get('host');
+const stayInLobby = query.get('view') === 'lobby';
 let firebase;
 let busy = false;
 
@@ -20,12 +21,25 @@ async function act(action) {
 
 function showScores(scores) {
   const players = Object.values(scores || {}).sort((a, b) =>
-    (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name));
+    (b.score ?? 0) - (a.score ?? 0) || a.name.localeCompare(b.name));
   $('count').textContent = players.length + (players.length === 1 ? ' player' : ' players');
-  $('scores').replaceChildren(...players.map(player => {
+  let place = 0;
+  $('scores').replaceChildren(...players.map((player, index) => {
+    const points = player.score ?? 0;
+    if (index === 0 || points !== (players[index - 1].score ?? 0)) place = index + 1;
+
     const item = document.createElement('li');
-    item.textContent = player.name + (player.score === undefined ? ' · Waiting for score' : ' · ' + player.score + ' pt');
-    if (player.score === undefined) item.style.listStyleType = 'none';
+    const rank = document.createElement('span');
+    rank.className = 'rank-place';
+    rank.setAttribute('aria-label', 'Rank ' + place);
+    rank.textContent = place;
+    const name = document.createElement('span');
+    name.className = 'rank-name';
+    name.textContent = player.name;
+    const score = document.createElement('span');
+    score.className = 'rank-score';
+    score.textContent = points + ' pt';
+    item.append(rank, name, score);
     return item;
   }));
 }
@@ -84,10 +98,10 @@ async function host() {
     const response = await fetch('../data/maze_catalog.json');
     if (!response.ok) throw Error('Could not load the maze catalog.');
     const catalog = await response.json();
-    $('maze').replaceChildren(...catalog.mazes.map((maze, index) =>
-      new Option('Maze ' + (index + 1), maze.id)));
+    $('maze').replaceChildren(new Option('Player chooses', 'player'),
+      ...catalog.mazes.map((maze, index) => new Option('Maze ' + (index + 1), maze.id)));
     $('create').hidden = false;
-    status('Choose a matchup for everyone in the party.');
+    status('Set any options you want to lock for the party.');
     $('create').onsubmit = event => {
       event.preventDefault();
       act(async () => {
@@ -119,6 +133,7 @@ async function player() {
   const own = roomRef(joinCode, 'players/' + user.uid);
   let meta;
   let entry;
+  let navigating = false;
   let metaLoaded = false;
   let entryLoaded = false;
   const game = new URL('../', location.href);
@@ -128,14 +143,19 @@ async function player() {
   function render() {
     const loaded = metaLoaded && entryLoaded;
     $('join').hidden = !loaded || !!entry || meta?.phase !== 'lobby';
-    $('play').hidden = !entry || meta?.phase !== 'playing';
+    $('play').hidden = !stayInLobby || !entry || meta?.phase !== 'playing';
     if (!loaded) return;
     if (!meta) return status('This lobby could not be found.');
     if (meta.phase === 'ended') return status(entry?.score === undefined
       ? 'Challenge ended.' : 'Challenge ended. Your score: ' + entry.score + ' pt.');
-    if (meta.phase === 'playing') return status(entry
-      ? entry.score === undefined ? 'The host started the challenge.' : 'Your best score: ' + entry.score + ' pt.'
-      : 'This challenge already started.');
+    if (meta.phase === 'playing') {
+      if (!entry) return status('This challenge already started.');
+      if (!stayInLobby && !navigating) {
+        navigating = true;
+        location.replace(game.href);
+      }
+      return status('Your best score: ' + (entry.score ?? 0) + ' pt.');
+    }
     status(entry ? 'You joined as ' + entry.name + '. Waiting for the host.' : 'Enter a username to join.');
   }
 
