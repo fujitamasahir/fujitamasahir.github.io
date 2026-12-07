@@ -172,22 +172,24 @@ body:is([data-host-phase="playing"], [data-host-phase="ended"]) main {
   border-radius: 1rem;
 }
 #waitingRules figcaption { font-size: 1.35rem; font-weight: 850; color: #ffc96f; }
-.rules-intro, .rules-detail { color: #b3c3d6; }
-.rules-equation {
+#waitingRules .rule-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(.2rem, 2vw, .7rem);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: .75rem;
 }
-.rules-equation div {
+#waitingRules .rule-card {
   display: grid;
-  gap: .3rem;
-  padding: .6rem .1rem;
-  border: 1px solid #3a5370;
-  border-radius: .6rem;
-  background: #223650;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 5px;
+  border: 1px solid #38546c;
+  border-radius: 10px;
+  background: #101c2a;
 }
-.rules-equation strong, .rules-total strong { color: #73e6fd; font-size: clamp(1.3rem, 5vw, 2rem); }
-.rules-equation span { font-size: clamp(.69rem, 2.8vw, 1rem); }
-.rules-total { margin: .55rem 0; }
-.rules-detail { margin-bottom: 0; font-size: .9rem; }
+#waitingRules svg { display: block; width: 100%; max-height: 150px; }
+#waitingRules .rule-card b { font-size: clamp(13px, 1.7vw, 17px); line-height: 1.2; color: #e7f4ff; }
+.rules-detail { color: #b3c3d6; margin-bottom: 0; font-size: .9rem; }
+@media (max-width: 650px) {
+  #waitingRules .rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

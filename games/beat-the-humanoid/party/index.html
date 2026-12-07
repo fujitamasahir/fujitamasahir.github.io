@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Party Challenge · Beat the Humanoid</title>
-<link rel="stylesheet" href="./party.css?v=5">
+<link rel="stylesheet" href="./party.css?v=6">
 </head>
 <body>
 <main>
@@ -50,15 +50,14 @@
     <button>Join challenge</button>
   </form>
   <figure id="waitingRules" hidden>
-    <figcaption>How to score</figcaption>
-    <p class="rules-intro">Keep the robot in the maze as long as you can. The highest score wins.</p>
-    <div class="rules-equation" aria-label="Steps plus contacts plus observations">
-      <div><strong>120</strong><span>Steps</span></div><b aria-hidden="true">+</b>
-      <div><strong>30</strong><span>Contacts</span></div><b aria-hidden="true">+</b>
-      <div><strong>30</strong><span>Observations</span></div>
+    <figcaption>How to play</figcaption>
+    <div class="rule-grid">
+      <div class="rule-card"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="../tutorial-art.svg#difficulty"/></svg><b>1. Check the difficulty</b></div>
+      <div class="rule-card"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="../tutorial-art.svg#obstacles"/></svg><b>2. Place obstacles</b></div>
+      <div class="rule-card"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="../tutorial-art.svg#route"/></svg><b>3. Make the robot walk more</b></div>
+      <div class="rule-card"><svg viewBox="0 0 160 100" aria-hidden="true"><use href="../tutorial-art.svg#ranking"/></svg><b>4. Highest score wins</b></div>
     </div>
-    <p class="rules-total">= <strong>180 pt</strong></p>
-    <p class="rules-detail">Example for Medium. Contact adds +10, then +20, then +30, and keeps increasing by 10. The robot keeps going after contact. Each observation adds 1 pt.</p>
+    <p class="rules-detail">Score = steps + contact points + observations. The robot keeps going after contact. Contacts add +10, +20, +30 pt, and so on.</p>
   </figure>
   <a id="play" hidden>Play the challenge</a>
 </section>
