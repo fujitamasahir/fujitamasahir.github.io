@@ -45,7 +45,7 @@ function showScores(scores) {
 }
 
 async function openHostRoom(code, user) {
-  const { get, onValue, roomRef, runTransaction } = firebase;
+  const { get, watch, roomRef, runTransaction } = firebase;
   const metaRef = roomRef(code, 'meta');
   const meta = (await get(metaRef)).val();
   if (!meta || meta.owner !== user.uid) throw Error('This lobby belongs to another host or is unavailable.');
@@ -66,7 +66,7 @@ async function openHostRoom(code, user) {
   });
   $('start').onclick = () => transition('lobby', 'playing');
   $('end').onclick = () => transition('playing', 'ended');
-  onValue(metaRef, snapshot => {
+  watch(metaRef, snapshot => {
     const phase = snapshot.val()?.phase;
     $('start').disabled = phase !== 'lobby';
     $('end').disabled = phase !== 'playing';
@@ -74,7 +74,7 @@ async function openHostRoom(code, user) {
       playing: 'Challenge in progress. New entries are closed.',
       ended: 'Challenge ended. Final scores are below.' }[phase] || 'Lobby unavailable.');
   }, error => status(error.message));
-  onValue(roomRef(code, 'players'), snapshot => showScores(snapshot.val()), error => status(error.message));
+  watch(roomRef(code, 'players'), snapshot => showScores(snapshot.val()), error => status(error.message));
 
   try {
     const { default: QRCode } = await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm');
@@ -126,7 +126,7 @@ async function host() {
 }
 
 async function player() {
-  const { signInPlayer, onValue, validRoom, roomRef, set } = firebase;
+  const { signInPlayer, watch, validRoom, roomRef, set } = firebase;
   if (!validRoom(joinCode)) throw Error('Invalid party link.');
   const user = await signInPlayer();
   $('player').hidden = false;
@@ -167,13 +167,13 @@ async function player() {
       await set(own, { name });
     });
   };
-  onValue(own, snapshot => { entry = snapshot.val(); entryLoaded = true; render(); }, error => status(error.message));
-  onValue(roomRef(joinCode, 'meta'), snapshot => { meta = snapshot.val(); metaLoaded = true; render(); },
+  watch(own, snapshot => { entry = snapshot.val(); entryLoaded = true; render(); }, error => status(error.message));
+  watch(roomRef(joinCode, 'meta'), snapshot => { meta = snapshot.val(); metaLoaded = true; render(); },
     error => status(error.message));
 }
 
 status('Connecting to Firebase…');
 await act(async () => {
-  firebase = await import('./firebase.js');
+  firebase = await import('./firebase.js?v=2');
   await (joinCode === null ? host() : player());
 });
