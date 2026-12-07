@@ -269,3 +269,23 @@ body.booting > :not(#bootLoading){visibility:hidden!important;pointer-events:non
  #baselineBtn{grid-column:1/-1}
  .quick-score{font-size:14px}
 }
+
+/* Local scoreboards and touch-friendly speed control. */
+.quick-hub-buttons{gap:6px}
+.quick-live-hud select{background:#172739;color:#e4edf6;border:1px solid #42566a;border-radius:6px;padding:5px 8px;font:inherit}
+#localScoreModal .settings-dialog{display:grid;gap:12px}
+#localScoreTitle{font-size:21px;margin:0}
+#localScoreNote{font-size:13px;line-height:1.5;color:#b9cfdf;margin:0}
+.local-score-list{list-style:none;padding:0;margin:0;max-height:35dvh;overflow:auto}
+.local-score-list li{display:flex;justify-content:space-between;gap:8px;padding:9px 6px;border-bottom:1px solid #30475a;overflow-wrap:anywhere}
+.local-score-list b{white-space:nowrap;color:#7ae2f1}
+#localScoreForm:not([hidden]){display:grid;gap:7px}
+#localScoreForm input{min-width:0;border:1px solid #42566a;border-radius:6px;background:#101925;color:#eff7ff;padding:10px;font-size:16px}
+#localScoreClose{min-height:44px;padding:8px}
+@media(max-width:800px){
+ .quick-hub-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quick-live-hud select{min-height:38px}
+ .quick-live-hud label.route-toggle{grid-column:auto}
+ .quick-result-actions #baselineBtn{grid-column:1/-1}
+ .quick-result-actions #shareChallenge{grid-column:auto}
+}
