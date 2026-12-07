@@ -365,10 +365,10 @@ body:has(#liveScreen.active) .browser-banner,body:has(#liveScreen.active) #padSt
 
 /* Clean header and stacked gameplay views. */
 #personalBest[hidden],#stageProgress[hidden]{display:none!important}
-#setupScreen .quick-hub:not(:has(#friendTarget:not(:empty))){display:none}
-#setupScreen.active:not(:has(#friendTarget:not(:empty))){grid-template-rows:minmax(0,1fr) auto}
-#setupScreen.active:not(:has(#friendTarget:not(:empty))) .setup-left,#setupScreen.active:not(:has(#friendTarget:not(:empty))) .setup-right{grid-row:1}
-#setupScreen.active:not(:has(#friendTarget:not(:empty))) .setup-actions{grid-row:2}
+#setupScreen .quick-hub:not(:has(:is(#friendTarget,#partyStatus):not(:empty))){display:none}
+#setupScreen.active:not(:has(:is(#friendTarget,#partyStatus):not(:empty))){grid-template-rows:minmax(0,1fr) auto}
+#setupScreen.active:not(:has(:is(#friendTarget,#partyStatus):not(:empty))) .setup-left,#setupScreen.active:not(:has(:is(#friendTarget,#partyStatus):not(:empty))) .setup-right{grid-row:1}
+#setupScreen.active:not(:has(:is(#friendTarget,#partyStatus):not(:empty))) .setup-actions{grid-row:2}
 #soundBtn{position:absolute;right:146px;top:50%;transform:translateY(-50%);width:40px;height:40px;padding:5px;display:grid;place-items:center;border:1px solid #34475d;border-radius:8px;background:#101a27;color:#d1e0ef;cursor:pointer;z-index:4}
 #soundBtn svg{width:100%;height:100%}
 #soundBtn[aria-pressed=true] .mute-mark{display:none}
