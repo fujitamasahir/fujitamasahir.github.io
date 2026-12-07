@@ -38,7 +38,7 @@
             ".write": "auth != null && auth.uid === $uid && root.child('parties').child($code).child('meta').child('phase').val() === 'lobby' && !data.exists() && newData.exists() && !newData.child('score').exists()",
             ".validate": "newData.hasChildren(['name'])",
             "name": {
-              ".validate": "newData.isString() && newData.val().length <= 24 && newData.val().matches(/.*\\S.*/) && (!data.exists() || data.val() === newData.val())"
+              ".validate": "newData.isString() && newData.val().length <= 24 && newData.val().matches(/.*[^ ].*/) && (!data.exists() || data.val() === newData.val())"
             },
             "score": {
               ".write": "auth != null && auth.uid === $uid && root.child('parties').child($code).child('meta').child('phase').val() === 'playing' && data.parent().child('name').exists() && newData.exists()",
