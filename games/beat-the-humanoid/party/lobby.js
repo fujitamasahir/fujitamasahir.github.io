@@ -55,7 +55,7 @@ function showPlayers(players) {
 function showWinners(players) {
   const best = players[0]?.score ?? 0;
   const names = players.filter(player => (player.score ?? 0) === best).map(player => player.name);
-  waveText($('congratulations'), names.length ? names.join(', ') + ' — Congratulations!' : 'Challenge complete!');
+  waveText($('congratulations'), names.length ? names.join(', ') + ', congratulations!' : 'Challenge complete!');
 }
 
 function waveText(headline, message) {
@@ -74,6 +74,23 @@ function waveText(headline, message) {
     }));
     return wordIndex ? [' ', group] : [group];
   }));
+}
+
+async function showDefeatedRobot(strategy) {
+  const robot = ['periodic', 'age', 'uncertainty'].includes(strategy) ? strategy : 'periodic';
+  const sheet = new Image();
+  sheet.src = '../portraits/native/' + robot + '-defeat-motion-v14.png';
+  try {
+    await sheet.decode();
+    const canvas = $('defeatedRobot');
+    const frame = 36;
+    const { width, height } = canvas;
+    canvas.getContext('2d').drawImage(sheet, (frame % 6) * width, Math.floor(frame / 6) * height,
+      width, height, 0, 0, width, height);
+    canvas.hidden = false;
+  } catch (error) {
+    console.warn('Defeat portrait unavailable', error);
+  }
 }
 
 function launchConfetti() {
@@ -150,7 +167,10 @@ async function openHostRoom(code, user) {
     if (phase === 'playing') showScores(players);
     if (phase !== 'ended') return;
     showWinners(players);
-    if (!celebrated && players.length) launchConfetti();
+    if (!celebrated && players.length) {
+      launchConfetti();
+      void showDefeatedRobot(meta.strategy);
+    }
     celebrated = true;
   }
 
@@ -241,6 +261,7 @@ async function player() {
   function render() {
     const loaded = metaLoaded && entryLoaded;
     $('join').hidden = !loaded || !!entry || meta?.phase !== 'lobby';
+    $('waitingRules').hidden = !loaded || !entry || meta?.phase !== 'lobby';
     $('play').hidden = !stayInLobby || !entry || meta?.phase !== 'playing';
     if (!loaded) return;
     if (!meta) return status('This lobby could not be found.');
