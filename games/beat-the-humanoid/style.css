@@ -362,3 +362,32 @@ body:has(#liveScreen.active) .browser-banner,body:has(#liveScreen.active) #padSt
 #liveScreen #undoPause{border-color:#71859a;color:#dcebf7}
 #liveScreen #undoPause:disabled{opacity:.35;cursor:default}
 @media(max-width:800px){#liveScreen .pause-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px;padding:4px}#liveScreen .pause-tools[hidden]{display:none!important}#liveScreen .pause-tools button{min-width:0;flex-wrap:wrap;font-size:12px;gap:3px;padding:6px 3px}}
+
+/* Clean header and stacked gameplay views. */
+#personalBest[hidden],#stageProgress[hidden]{display:none!important}
+#setupScreen .quick-hub:not(:has(#friendTarget:not(:empty))){display:none}
+#setupScreen.active:not(:has(#friendTarget:not(:empty))){grid-template-rows:minmax(0,1fr) auto}
+#setupScreen.active:not(:has(#friendTarget:not(:empty))) .setup-left,#setupScreen.active:not(:has(#friendTarget:not(:empty))) .setup-right{grid-row:1}
+#setupScreen.active:not(:has(#friendTarget:not(:empty))) .setup-actions{grid-row:2}
+#soundBtn{position:absolute;right:146px;top:50%;transform:translateY(-50%);width:40px;height:40px;padding:5px;display:grid;place-items:center;border:1px solid #34475d;border-radius:8px;background:#101a27;color:#d1e0ef;cursor:pointer;z-index:4}
+#soundBtn svg{width:100%;height:100%}
+#soundBtn[aria-pressed=true] .mute-mark{display:none}
+#soundBtn:focus-visible,#soundBtn:hover{border-color:#65e0ec}
+.menu-help{width:100%;min-height:44px;margin:0 0 14px;font-size:16px}
+#liveScreen .live-grid>.map-card:first-child{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0}
+#liveScreen #truthCanvas{display:block;width:100%;height:0;flex:3 1 0;min-height:0;object-fit:contain;max-height:none}
+#liveScreen #live3dPanel{display:flex;flex:2 1 0;min-height:0;width:100%;justify-content:center;align-items:center;overflow:hidden}
+#liveScreen #live3dPanel[hidden],#liveScreen #live3dAnchor{display:none!important}
+#liveScreen #live3dPanel .g1-three-view,#liveScreen #live3dPanel #scene3d{flex:0 1 auto;width:100%;height:100%;max-height:none;object-fit:contain}
+#liveScreen #live3dPanel [hidden]{display:none!important}
+@media(max-width:800px){
+ header{grid-template-columns:auto minmax(0,1fr) 40px 40px;gap:4px}
+ header .fullscreen-btn{grid-column:4;width:40px;height:40px}
+ header #soundBtn{position:static;transform:none;grid-column:3;grid-row:1}
+ header .game-title{font-size:clamp(12px,3.5vw,19px)}
+ #liveScreen #truthCanvas{flex:none;width:100%;height:auto;max-height:43dvh;aspect-ratio:900/700}
+ #liveScreen #live3dPanel{flex:none;width:100%;height:min(30dvh,260px)}
+ #liveScreen #live3dPanel .g1-three-view,#liveScreen #live3dPanel #scene3d{height:100%;width:100%;aspect-ratio:auto}
+ #liveScreen.paused #truthCanvas{max-height:53dvh}
+ #liveScreen .live-actions{position:sticky;bottom:0;z-index:9;background:#0b111a;padding:6px 0}
+}

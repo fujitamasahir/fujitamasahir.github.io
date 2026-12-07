@@ -79,7 +79,7 @@ window.browserGame=(()=>{
      onFrame({...lastFrame,status:'paused'});
     }
     if(phase==='paused'){await wait();continue}
-    const data=await calculate({task:'advance',count:skip?16:1});
+    const data=await calculate({task:'advance',count:1});
     if(token!==generation)return;
     if(wants3d&&data.renderAssets){
      if(!initialized3d){initialized3d=await window.g1View.prepare(data.renderAssets,data.sceneRevision)}
@@ -87,7 +87,18 @@ window.browserGame=(()=>{
     }
     if(wants3d&&data.renderError&&!warned){warned=true;console.warn(data.renderError);document.getElementById('backendNote').title=data.renderError;toast('3D unavailable: '+data.renderError)}
     if(data.walkWarning)document.getElementById('backendNote').title='Standing-pose fallback: '+data.walkWarning;
-    for(const frame of data.frames){frames.push(frame);lastFrame=frame;if(!skip)onFrame(frame)}
+    for(const frame of data.frames){
+     frames.push(frame);lastFrame=frame;
+     const hits=frame.contact_events||[];
+     const collision=hits.length>0||Object.values(frame.contacts||{}).some(v=>Number(v)>0);
+     if(collision){
+      const limit=episodeRequest.rules.step_limit;
+      const result={...data.result,winner:'HUMAN WINS',success:false,collision_ended:true,elapsed_steps:frame.step,game_score:limit,step_limit:limit,maze_id:episodeRequest.maze_id,strategy:episodeRequest.strategy,difficulty:episodeRequest.difficulty,backend,observation_count:frame.observations||0,max_observations:episodeRequest.rules.max_observations,contact_events:hits,actual_unwanted_contacts:Math.max(1,Number(data.result?.actual_unwanted_contacts)||hits.reduce((n,e)=>n+Object.values(e.contacts||{}).reduce((a,v)=>a+(Number(v)||0),0),0))};
+      if(!data.result)await calculate({task:'abort'});
+      episode={frames,result};running=false;phase='finished';status(label()+' · READY');onFrame({...frame,status:'finished',result});return;
+     }
+     if(!skip)onFrame(frame)
+    }
     if(data.result){
      if(data.result.backend!==backend)throw Error('Unexpected physics backend');
      episode={frames,result:data.result};running=false;phase='finished';status(label()+' · READY');
