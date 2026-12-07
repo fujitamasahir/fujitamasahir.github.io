@@ -3,7 +3,7 @@ window.browserGame=(()=>{
  const difficulties={easy:{step_limit:80,max_static_objects:4,max_pedestrians:2,max_observations:20},medium:{step_limit:120,max_static_objects:2,max_pedestrians:1,max_observations:30},hard:{step_limit:160,max_static_objects:1,max_pedestrians:0,max_observations:40}};
  const catalog=fetch('./data/maze_catalog.json').then(async r=>{if(!r.ok)throw Error('Maze catalog unavailable');return (await r.json()).mazes});
  let worker,ready,seq=0,episode,pending,running=false,skip=false,generation=0,backend='mujoco-wasm',wants3d=true;
- let phase='idle',lastFrame=null,wake=null;
+ let phase='idle',lastFrame=null,wake=null,baselineBusy=false,episodeRequest=null;
  const signal=()=>{if(wake){const fn=wake;wake=null;fn()}};
  const wait=ms=>new Promise(resolve=>{let timer;const finish=()=>{clearTimeout(timer);if(wake===finish)wake=null;resolve()};wake=finish;if(ms!==undefined)timer=setTimeout(finish,ms)});
  const jobs=new Map();
@@ -13,7 +13,7 @@ window.browserGame=(()=>{
  function warm(){
   if(ready)return ready;
   ready=new Promise((resolve,reject)=>{
-   worker=new Worker('./engine-worker.js?v=11');
+   worker=new Worker('./engine-worker.js?v=12');
    worker.onmessage=({data})=>{
     if(data.type==='ready'){resolve();if(!running)status(label()+' · READY');return}
     if(data.type==='progress'){status(data.message);return}
@@ -45,11 +45,11 @@ window.browserGame=(()=>{
   const p=options.body?JSON.parse(options.body):{},maze=mazes.find(m=>m.id===p.maze_id);
   if(url==='/api/validate')return validate(maze,p.objects||[],p.pedestrians||[],p.difficulty);
   if(url==='/api/challenge'){
-   if(running)return {ok:false,error:'Challenge already running.'};
+   if(running||baselineBusy)return {ok:false,error:'Challenge or baseline already running.'};
    const v=validate(maze,p.objects||[],p.pedestrians||[],p.difficulty);
    if(!v.valid)return {ok:false,error:v.errors.join(' ')};
    if(!['periodic','age','uncertainty'].includes(p.strategy))return {ok:false,error:'Unknown strategy'};
-   backend=p.backend==='mujoco-wasm'?'mujoco-wasm':'grid2d-proxy';wants3d=backend==='mujoco-wasm'&&!!p.render_3d;note();running=true;skip=false;episode=null;phase='running';lastFrame=null;generation++;pending=calculate({...p,task:'start',backend,render_3d:wants3d,maze,rules:difficulties[p.difficulty],seed:42000+generation});pending.catch(()=>{});return {ok:true};
+   backend=p.backend==='mujoco-wasm'?'mujoco-wasm':'grid2d-proxy';wants3d=backend==='mujoco-wasm'&&!!p.render_3d;note();running=true;skip=false;episode=null;phase='running';lastFrame=null;generation++;episodeRequest={...p,backend,render_3d:wants3d,maze,rules:difficulties[p.difficulty],seed:Number.isSafeInteger(p.seed)&&p.seed>0?p.seed:42000+generation};pending=calculate({...episodeRequest,task:'start'});pending.catch(()=>{});return {ok:true};
   }
   if(url==='/api/pause'){
    if(!running||phase!=='running'||skip||!lastFrame)throw Error('Challenge is not available to pause.');
@@ -63,7 +63,8 @@ window.browserGame=(()=>{
    return verdict;
   }
   if(url==='/api/skip'){if(phase!=='running')throw Error('Resume the challenge first.');skip=true;signal();return {ok:true}}
-  if(url==='/api/reset'){if(running)throw Error('Challenge still running');generation++;episode=null;return {ok:true}}
+  if(url==='/api/baseline'){if(running||baselineBusy||!episode||!episodeRequest)throw Error('Finish the challenge before comparing.');baselineBusy=true;try{return await calculate({...episodeRequest,task:'baseline',objects:[],pedestrians:[],render_3d:false})}finally{baselineBusy=false}}
+  if(url==='/api/reset'){if(running||baselineBusy)throw Error('Challenge still running');generation++;episode=null;return {ok:true}}
   if(url==='/api/review'){if(!episode)throw Error('No completed challenge');return {steps:episode.frames.map(f=>f.step),result:episode.result}}
   if(url.startsWith('/api/review/')){const f=episode?.frames.find(f=>f.step===Number(url.split('/').pop()));if(!f)throw Error('Frame unavailable');return f}
   throw Error('Unsupported local operation: '+url)
@@ -92,7 +93,7 @@ window.browserGame=(()=>{
      episode={frames,result:data.result};running=false;phase='finished';status(label()+' · READY');
      onFrame({...lastFrame,status:'finished',result:data.result});return;
     }
-    if(phase==='running'&&!skip)await wait(130);
+    if(phase==='running'&&!skip)await wait([130,400,650].includes(Number(document.getElementById('playSpeed')?.value))?Number(document.getElementById('playSpeed').value):400);
    }
   }catch(e){running=false;phase='idle';try{await calculate({task:'abort'})}catch(_){}status(label()+' · ERROR: '+e.message);onError(e)}
  }
