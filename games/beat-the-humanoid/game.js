@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);let catalog=[],mazeIndex=0,objects=[],pedestrians=[],strategy='periodic',tool='object',cursor=[1,1],cellGeom=null,latestFrame=-1,lastResult=null,lastConfig=null,gamepadPrev=new Set(),lastPadAction=0,ws;
 let difficulty='easy',difficultyRules={},pendingDifficulty='easy',settingsOpen=false;
 const LEVELS=['easy','medium','hard'];
+let pauseUndo=[];
 let liveState=null,pausedDraft=null,pauseBusy=false,pauseTool='object',pauseCursor=[1,1];
 let skipping=false,reviewSteps=[],reviewCursor=0,reviewRequest=0,reviewOpening=false;
 let reviewHold={dir:0,since:0,next:0};
@@ -40,7 +41,7 @@ function updateMazeStrip(){
   });
  }
  const unlocked=quickPlay.unlocked(catalog.length);if(stripIndex===mazeIndex&&stripUnlocked===unlocked)return;stripIndex=mazeIndex;stripUnlocked=unlocked;
- Array.from(strip.children).forEach((b,index)=>{const locked=index>=unlocked&&index!==mazeIndex;b.classList.toggle('selected',index===mazeIndex);b.classList.toggle('locked',locked);b.disabled=locked;b.setAttribute('aria-pressed',String(index===mazeIndex));b.setAttribute('aria-label','Maze '+(index+1)+(locked?' (locked)':''));});
+ Array.from(strip.children).forEach((b,index)=>{const locked=false;b.classList.toggle('selected',index===mazeIndex);b.classList.toggle('locked',locked);b.disabled=locked;b.setAttribute('aria-pressed',String(index===mazeIndex));b.setAttribute('aria-label','Maze '+(index+1)+(locked?' (locked)':''));});
 }
 function inventoryIcon(object){
  return object?'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 12L20 3L37 12L20 22Z" fill="#ffd18b" stroke="#bc813e"/><path d="M3 12L20 22V38L3 28Z" fill="#bd7632"/><path d="M20 22L37 12V28L20 38Z" fill="#805020"/><path d="M12 7L29 17V32" fill="none" stroke="#fff1bd" stroke-width="3" opacity=".7"/></svg>':'<svg viewBox="0 0 40 48" aria-hidden="true"><ellipse cx="20" cy="45" rx="13" ry="2" fill="#0005"/><circle cx="20" cy="8" r="6" fill="#f0b78d"/><path d="M14 15Q20 12 26 15L29 29H11Z" fill="#e47775"/><path d="M14 18L7 29M26 18L33 29" stroke="#f0b78d" stroke-width="5" stroke-linecap="round"/><path d="M16 28L14 43M24 28L26 43" stroke="#526b8a" stroke-width="7" stroke-linecap="round"/><path d="M11 44H16M24 44H30" stroke="#222e40" stroke-width="4" stroke-linecap="round"/><path d="M16 16L14 26" stroke="#ffaaa0" stroke-width="2"/></svg>';
@@ -60,8 +61,8 @@ async function place(cell,remove=false,kind=tool){
 }
 function moveCursor(dx,dy){const m=current();cursor=[Math.max(0,Math.min(m.width-1,cursor[0]+dx)),Math.max(0,Math.min(m.height-1,cursor[1]-dy))];renderEditor()}
 function cycleStrategy(delta){const i=HERO_NAMES.indexOf(strategy);selectHero(HERO_NAMES[(i+delta+3)%3],delta)}
-function setMaze(n,special=false){if(editing||starting||settingsOpen||!catalog.length)return;const next=(n+catalog.length)%catalog.length;if(!special&&next>=quickPlay.unlocked(catalog.length)){toast('Unlock this stage by winning or playing three safe rounds.');return}specialChallenge=null;revision++;mazeIndex=next;cursor=[Math.min(cursor[0],current().width-1),Math.min(cursor[1],current().height-1)];clearEdits();refreshQuick()}
-function cycleMaze(delta){const count=quickPlay.unlocked(catalog.length);if(!count)return;setMaze(mazeIndex>=count?(delta>0?0:count-1):(mazeIndex+delta+count)%count)}
+function setMaze(n,special=false){if(editing||starting||settingsOpen||!catalog.length)return;const next=(n+catalog.length)%catalog.length;specialChallenge=null;revision++;mazeIndex=next;cursor=[Math.min(cursor[0],current().width-1),Math.min(cursor[1],current().height-1)];clearEdits();refreshQuick()}
+function cycleMaze(delta){const count=catalog.length;if(!count)return;setMaze(mazeIndex>=count?(delta>0?0:count-1):(mazeIndex+delta+count)%count)}
 function pointerCell(e){
  const canvas=e.currentTarget,r=canvas.getBoundingClientRect(),d=dimensions(canvas,current());
  const scale=Math.min(r.width/canvas.width,r.height/canvas.height);
@@ -77,7 +78,7 @@ $('editorCanvas').addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&t
 $('editorCanvas').addEventListener('pointercancel',()=>{touchStart=null});
 $('editorCanvas').addEventListener('contextmenu',e=>e.preventDefault());$('prevMaze').onclick=()=>cycleMaze(-1);$('nextMaze').onclick=()=>cycleMaze(1);$('objectTool').onclick=()=>setTool('object');$('pedTool').onclick=()=>setTool('ped');document.querySelectorAll('.strategy').forEach(b=>b.onclick=()=>selectHero(b.dataset.strategy));
 function screen(name){if(matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>window.scrollTo(0,0));g1View.hide();stopResultEffects();$('settingsBtn').hidden=name!=='setupScreen';document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(name).classList.add('active');if(name==='setupScreen'){positionHeroRing(heroAngle);playHeroMotion(strategy)}else {++heroSpin;heroTarget=HERO_NAMES.indexOf(strategy);positionHeroRing(heroTarget);stopHeroMotion()}}
-async function startChallenge(cfg=null){if(starting||editing||settingsOpen||quickPlay.baselineBusy()||!$('tutorialModal').hidden||!$('localScoreModal').hidden||$('startBtn').disabled)return;starting=true;try{const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
+async function startChallenge(cfg=null){if(starting||editing||settingsOpen||quickPlay.baselineBusy()||!$('tutorialModal').hidden||!$('localScoreModal').hidden||$('startBtn').disabled)return;starting=true;try{const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
 $('startBtn').onclick=()=>startChallenge().catch(e=>toast(e.message));function connectWS(){browserGame.play(s=>{liveState=s;if(!skipping||s.status==='finished')drawLive(s);if(s.status==='finished'&&$('liveScreen').classList.contains('active')){lastResult=s.result;showResult(s.result,s)}},e=>{$('liveStatus').textContent=e.message;toast(e.message);console.error('Game engine:',e);screen('setupScreen');skipping=false})}
 async function skipChallenge(){
  if(skipping||pauseBusy||liveState?.status!=='running'||!$('liveScreen').classList.contains('active'))return;
@@ -97,15 +98,19 @@ function syncPauseControls(){
  $('pauseTools').hidden=!isPaused;
  $('livePanelTitle').textContent=isPaused?'Tap the maze':' ';
  $('liveScreen').classList.toggle('paused',isPaused);
+ $('undoPause').disabled=!isPaused||pauseBusy||pauseUndo.length===0;
  if(isPaused&&pausedDraft){const rule=difficultyRules[liveState.difficulty];$('pauseObjectCount').textContent='Cost: 1';$('pausePedCount').textContent='Cost: 2';$('pausePed').disabled=rule.max_pedestrians===0;}
 }
 function drawPauseEditor(){if(!paused())return;const s=liveState;drawMap($('truthCanvas'),current(),{northUp:true,objects:pausedDraft.objects,peds:pausedDraft.pedestrians,robot:{position:s.position,heading_yaw:s.heading_yaw||0},trajectory:s.trajectory||[],editor:true,cursorCell:pauseCursor});syncPauseControls()}
 function movePauseCursor(dx,dy){if(!paused()||pauseBusy)return;const m=current();pauseCursor=[Math.max(0,Math.min(m.width-1,pauseCursor[0]+dx)),Math.max(0,Math.min(m.height-1,pauseCursor[1]-dy))];drawPauseEditor()}
+function clonePauseDraft(d){return {step:d.step,objects:d.objects.map(p=>[...p]),pedestrians:d.pedestrians.map(p=>[...p])}}
+function undoPaused(){if(!paused()||pauseBusy||!pauseUndo.length)return;const previous=pauseUndo.pop();pausedDraft=previous.draft;quickPlay.refund(previous.cost);drawPauseEditor()}
+$('undoPause').onclick=undoPaused;
 async function editPaused(cell,kind=pauseTool,removeOnly=false){
  if(!paused()||pauseBusy)return;
  const m=current(),[x,y]=cell,rule=difficultyRules[liveState.difficulty],items=kind==='object'?pausedDraft.objects:pausedDraft.pedestrians,other=kind==='object'?pausedDraft.pedestrians:pausedDraft.objects,cap=kind==='object'?rule.max_static_objects:rule.max_pedestrians;
  const index=items.findIndex(p=>sameCell(p,cell));
- if(index>=0){items.splice(index,1);drawPauseEditor();return}
+ if(index>=0){pauseUndo.push({draft:clonePauseDraft(pausedDraft),cost:0});items.splice(index,1);drawPauseEditor();return}
  if(removeOnly)return;
  const cost=kind==='object'?1:2;if(quickPlay.energy()<cost){toast('Not enough energy for this obstacle.');return}
  if(x<0||y<0||x>=m.width||y>=m.height||m.wall_rows[y][x]!=='0'||sameCell(cell,m.start)||sameCell(cell,m.goal)||sameCell(cell,liveState.position)){toast('Choose an open cell away from Start, Goal and the humanoid.');return}
@@ -119,7 +124,8 @@ async function editPaused(cell,kind=pauseTool,removeOnly=false){
   const verdict=await api('/api/validate-paused',{method:'POST',body:JSON.stringify(candidate)});
   if(!paused()||pausedDraft!==draft)return;
   if(!verdict.valid){toast(verdict.errors.join(' '));return}
-  pausedDraft=candidate;quickPlay.charge(cost);drawPauseEditor();
+  if(!quickPlay.charge(cost))return;
+  pauseUndo.push({draft:clonePauseDraft(draft),cost});pausedDraft=candidate;drawPauseEditor();
  }catch(error){toast(error.message)}finally{pauseBusy=false;syncPauseControls()}
 }
 async function togglePause(){
@@ -147,8 +153,8 @@ function drawMemory(canvas,m,s){
 }
 function drawLive(s){
  quickPlay.updateFrame(s);
- if(s.status==='paused'&&(!pausedDraft||pausedDraft.step!==s.step)){pausedDraft={step:s.step,objects:(s.objects||[]).map(p=>[...p]),pedestrians:(s.people||[]).map(p=>[...p])};pauseCursor=[...(s.position||[1,1])];setPauseTool('object')}
- if(s.status==='running')pausedDraft=null;
+ if(s.status==='paused'&&(!pausedDraft||pausedDraft.step!==s.step)){pauseUndo=[];pausedDraft={step:s.step,objects:(s.objects||[]).map(p=>[...p]),pedestrians:(s.people||[]).map(p=>[...p])};pauseCursor=[...(s.position||[1,1])];setPauseTool('object')}
+ if(s.status==='running'){pausedDraft=null;pauseUndo=[]}
  syncPauseControls();
  if(s.status==='paused'){g1View.hide();$('scene3d').hidden=true;$('truthCanvas').hidden=false}
  else if(s.render_png){$('scene3d').src='data:image/png;base64,'+s.render_png;$('scene3d').hidden=false;$('truthCanvas').hidden=true}
@@ -339,19 +345,8 @@ async function initializeGame(){
  }
 }
 // Shared header: each letter follows a short staggered wave as the phrase swaps.
-const titlePhrases=()=>['BEAT THE HUMANOID','Stop the robot in '+(rules()?.step_limit||80)+' steps!'];
-let titleIndex=0;
-function setTitle(){
- const el=$('titleLetters');el.replaceChildren(...Array.from(titlePhrases()[titleIndex],(ch,i)=>{
-  const span=document.createElement('span');span.textContent=ch===' '?'\u00a0':ch;span.style.setProperty('--letter',i);return span;
- }));
- $('gameTitle').classList.toggle('challenge-title',titleIndex===1);
-}
+function setTitle(){ $('titleLetters').textContent='BEAT THE HUMANOID';$('gameTitle').classList.remove('challenge-title'); }
 setTitle();
-setInterval(()=>{
- const el=$('titleLetters');el.className='wave-out';
- setTimeout(()=>{titleIndex=1-titleIndex;setTitle();el.className='wave-in'},480);
-},3000);
 // Prepare clips sequentially. The stills and animations are cached locally.
 
 
@@ -361,9 +356,8 @@ function syncDifficulty(){
  $('objectCount').dataset.max=rule.max_static_objects;$('pedCount').dataset.max=rule.max_pedestrians;
  $('objectTool').disabled=rule.max_static_objects===0;$('pedTool').disabled=rule.max_pedestrians===0;
  $('setupDifficulty').textContent=difficulty.toUpperCase();
- $('mobileGoal').textContent=`Make the robot walk ${rule.step_limit} steps!`;
  if($(tool==='ped'?'pedTool':'objectTool').disabled)setTool(rule.max_static_objects?'object':'ped');else setTool(tool);
- $('gameTitle').setAttribute('aria-label','Beat the Humanoid. Stop the robot in '+rule.step_limit+' steps!');
+ $('gameTitle').setAttribute('aria-label','Beat the Humanoid');
  setTitle();
 }
 function renderDifficultyOptions(){
