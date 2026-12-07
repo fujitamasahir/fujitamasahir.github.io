@@ -442,3 +442,6 @@ header .game-title { color: #ffc96f; }
   .carousel #nextMaze { grid-area: 3 / 2; }
   .party-fixed-maze .carousel .trigger { display: none; }
 }
+
+.party-match #resultScreen :is(#resultSummary, #resultProgress) { display: none; }
+.party-match #resultScreen #scoreHeadline { font-size: clamp(1.65rem, 4vw, 3rem); }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Party Challenge · Beat the Humanoid</title>
-<link rel="stylesheet" href="./party.css?v=3">
+<link rel="stylesheet" href="./party.css?v=4">
 </head>
 <body>
 <main>
@@ -22,17 +22,18 @@
   <section id="waiting" aria-label="Party lobby" hidden>
     <canvas id="qr" aria-label="QR code for joining this party" role="img" hidden></canvas>
     <ul id="players" role="list" aria-label="Joined players"></ul>
+    <p id="joinedCount" role="status"></p>
+    <button id="start" type="button">Start Challenge</button>
     <div class="lobby-actions">
       <button id="invite" class="secondary" type="button">Open join link <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></button>
       <button id="copy" class="secondary" type="button">Copy join link</button>
       <button id="resetLobby" class="secondary" type="button">Reset</button>
     </div>
-    <button id="start" type="button">Start Challenge</button>
   </section>
   <section id="ranking" hidden>
     <div class="ranking-heading">
-      <div><h2>Live Ranking</h2><p id="count"></p></div>
-      <button id="end" type="button">End Challenge</button>
+      <div><h2 id="rankingTitle">Live Ranking</h2><p id="count"></p></div>
+      <div class="ranking-actions"><time id="elapsed" aria-label="Elapsed time">00:00</time><button id="end" type="button">End Challenge</button></div>
     </div>
     <ol id="scores" role="list"></ol>
   </section>
@@ -50,6 +51,6 @@
   <a id="play" hidden>Play the challenge</a>
 </section>
 </main>
-<script type="module" src="./lobby.js?v=4"></script>
+<script type="module" src="./lobby.js?v=5"></script>
 </body>
 </html>

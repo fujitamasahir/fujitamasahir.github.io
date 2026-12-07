@@ -84,12 +84,11 @@ button.secondary, #end { background: #20344d; color: #eaf5ff; border-color: #4d6
 #start {
   min-height: 3.5rem;
   width: min(100%, 26rem);
-  margin-top: .3rem;
-  background: #ffc96f;
+  background: #73e6fd;
   color: #18140d;
   border: 0;
   font-size: 1.2rem;
-  box-shadow: 0 0 28px #ffc96f35;
+  box-shadow: 0 0 28px #73e6fd35;
 }
 body:is([data-host-phase="playing"], [data-host-phase="ended"]) #pageHeading { display: none; }
 body:is([data-host-phase="playing"], [data-host-phase="ended"]) main {
@@ -120,8 +119,8 @@ body:is([data-host-phase="playing"], [data-host-phase="ended"]) main {
   font-weight: 900;
   overflow-wrap: anywhere;
 }
-.winner-word { display: inline-block; max-width: 100%; }
-.winner-word > span {
+.wave-word { display: inline-block; max-width: 100%; }
+.wave-word > span {
   display: inline-block;
   animation: winner-wave 2.5s var(--wave-delay) ease-in-out infinite;
 }
@@ -146,5 +145,14 @@ body:is([data-host-phase="playing"], [data-host-phase="ended"]) main {
   100% { opacity: 0; transform: translate(var(--land), 40vh) rotate(calc(2 * var(--spin))); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .winner-word > span, #partyConfetti i { animation: none; }
+  .wave-word > span, #partyConfetti i { animation: none; }
+}
+
+#joinedCount { margin: 0; color: #ffc96f; font-size: 1.15rem; font-weight: 800; text-align: center; }
+#rankingTitle { color: #73e6fd; }
+.ranking-actions { display: flex; align-items: center; gap: clamp(.35rem, 2vw, 1rem); }
+#elapsed { color: #b3c3d6; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 430px) {
+  .ranking-heading { flex-wrap: wrap; }
+  .ranking-actions { margin-left: auto; }
 }

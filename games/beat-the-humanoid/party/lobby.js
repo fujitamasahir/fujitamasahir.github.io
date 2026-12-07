@@ -43,6 +43,8 @@ function showScores(players) {
 }
 
 function showPlayers(players) {
+  const count = players.length;
+  waveText($('joinedCount'), count ? count + (count === 1 ? ' player has joined' : ' players have joined') : 'Waiting for players');
   $('players').replaceChildren(...players.map(player => {
     const badge = document.createElement('li');
     badge.textContent = player.name;
@@ -53,14 +55,16 @@ function showPlayers(players) {
 function showWinners(players) {
   const best = players[0]?.score ?? 0;
   const names = players.filter(player => (player.score ?? 0) === best).map(player => player.name);
-  const headline = $('congratulations');
-  const message = names.length ? names.join(', ') + ' — Congratulations!' : 'Challenge complete!';
+  waveText($('congratulations'), names.length ? names.join(', ') + ' — Congratulations!' : 'Challenge complete!');
+}
+
+function waveText(headline, message) {
   if (headline.getAttribute('aria-label') === message) return;
   headline.setAttribute('aria-label', message);
   let index = 0;
   headline.replaceChildren(...message.split(' ').flatMap((word, wordIndex) => {
     const group = document.createElement('span');
-    group.className = 'winner-word';
+    group.className = 'wave-word';
     group.setAttribute('aria-hidden', 'true');
     group.append(...Array.from(word, ch => {
       const letter = document.createElement('span');
@@ -110,11 +114,37 @@ async function openHostRoom(code, user) {
   let phase = meta.phase;
   let celebrated = false;
   let players = null;
+  const timerKey = 'humanoid-party-start:' + code;
+  let startedAt = 0;
+  let timer = null;
+  function updateTimer() {
+    const seconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+    const clock = [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, '0')).join(':');
+    $('elapsed').textContent = clock;
+    $('elapsed').dateTime = 'PT' + seconds + 'S';
+  }
+  function syncTimer() {
+    if (phase === 'playing' && timer === null) {
+      try {
+        startedAt = Number(localStorage.getItem(timerKey)) || Date.now();
+        localStorage.setItem(timerKey, String(startedAt));
+      } catch {
+        startedAt = Date.now();
+      }
+      updateTimer();
+      timer = setInterval(updateTimer, 1000);
+    } else if (phase !== 'playing' && timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+  waveText($('rankingTitle'), 'Live Ranking');
   function render() {
     document.body.dataset.hostPhase = phase;
     $('waiting').hidden = phase !== 'lobby';
     $('ranking').hidden = phase !== 'playing';
     $('celebration').hidden = phase !== 'ended';
+    syncTimer();
     if (players === null) return;
     if (phase === 'lobby') showPlayers(players);
     if (phase === 'playing') showScores(players);

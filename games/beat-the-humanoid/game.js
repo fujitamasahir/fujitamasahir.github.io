@@ -21,7 +21,7 @@ async function initializeParty() {
  link.href = lobby.href;
  link.textContent = 'Return to party lobby';
  try {
-  const { connect } = await import('./party/game-session.js?v=2');
+  const { connect } = await import('./party/game-session.js?v=3');
   const session = await connect(partyCode);
   const config = session.config;
   const index = config.maze_id === null ? mazeIndex : catalog.findIndex(maze => maze.id === config.maze_id);
@@ -40,7 +40,6 @@ async function initializeParty() {
     element.hidden = (element.dataset.character ?? element.dataset.strategy) !== config.strategy;
    }
   }
-  $('partyStatus').textContent = 'Party matchup · build your challenge';
   session.subscribe(playing => {
    partyPlaying = playing;
    if (!playing) $('partyStatus').textContent = 'The party has ended or is unavailable.';
@@ -56,8 +55,10 @@ async function submitPartyResult(result) {
  output.hidden = false;
  output.textContent = 'Saving party score…';
  try {
-  const message = await partySession.submit(result);
-  if (request === partyScoreRequest) output.textContent = message;
+  const best = await partySession.submit(result);
+  if (request === partyScoreRequest) {
+   output.textContent = best > Number(result.game_score ?? result.elapsed_steps) ? 'Party best: ' + best + ' pt' : '';
+  }
  } catch (error) {
   if (request === partyScoreRequest) output.textContent = error.message;
  }
@@ -246,7 +247,12 @@ function showResult(r,finalState){
  $('resultSummary').replaceChildren(...items.map(([key,value])=>{const box=document.createElement('div'),label=document.createElement('small'),num=document.createElement('b');box.dataset.stat=key.toLowerCase();label.textContent=key;num.textContent=value;box.append(label,num);return box}));
  const m=catalog.find(x=>x.id===r.maze_id)||current();drawMemory($('finalMemoryCanvas'),m,finalState);
  quickPlay.score(r,mazeIndex,catalog.length);
- if (partySession) void submitPartyResult(r);
+ if (partySession) {
+  caption.hidden = !hit;
+  if (hit) caption.textContent = 'Collision at step ' + hit.step;
+  $('scoreHeadline').textContent = (r.game_score ?? r.elapsed_steps) + ' pt';
+  void submitPartyResult(r);
+ }
  showResultReaction(r.strategy,human,true);
 }
 async function backToEditor(keep){if(starting||quickPlay.baselineBusy())return;quickPlay.invalidate();starting=true;try{await api('/api/reset',{method:'POST'});if(ws){ws.onclose=null;ws.close()}screen('setupScreen');if(keep){renderEditor();await validate()}else clearEdits();refreshQuick()}catch(e){toast(e.message)}finally{starting=false}}

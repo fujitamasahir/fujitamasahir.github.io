@@ -31,7 +31,7 @@ export async function connect(code) {
       try {
         const saved = await fb.runTransaction(scoreRef, previous => Math.max(previous ?? 0, score));
         if (!saved.committed) throw Error('Score was not saved.');
-        return 'Party best: ' + saved.snapshot.val() + ' pt';
+        return saved.snapshot.val();
       } catch (error) {
         if (error.code === 'PERMISSION_DENIED') throw Error('Party submissions are closed.');
         throw error;
