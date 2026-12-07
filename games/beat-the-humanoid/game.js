@@ -8,6 +8,48 @@ let skipping=false,reviewSteps=[],reviewCursor=0,reviewRequest=0,reviewOpening=f
 let reviewHold={dir:0,since:0,next:0};
 const rules=()=>difficultyRules[difficulty];
 let specialChallenge=null;
+const partyCode = new URLSearchParams(location.search).get('party');
+let partySession = null;
+let partyPlaying = false;
+let partyScoreRequest = 0;
+
+async function initializeParty() {
+ const link = $('partyLink');
+ const lobby = new URL('./party/', location.href);
+ lobby.searchParams.set('join', partyCode);
+ link.href = lobby.href;
+ link.textContent = 'Return to party lobby';
+ try {
+  const { connect } = await import('./party/game-session.js');
+  const session = await connect(partyCode);
+  const index = catalog.findIndex(maze => maze.id === session.config.maze_id);
+  if (index < 0) throw Error('This party maze is unavailable.');
+  await applyQuickChallenge(session.config);
+  partySession = session;
+  partyPlaying = true;
+  document.body.classList.add('party-match');
+  $('partyStatus').textContent = 'Party matchup · build your challenge';
+  session.subscribe(playing => {
+   partyPlaying = playing;
+   if (!playing) $('partyStatus').textContent = 'The party has ended or is unavailable.';
+  });
+ } catch (error) {
+  $('partyStatus').textContent = error.message;
+ }
+}
+
+async function submitPartyResult(result) {
+ const request = ++partyScoreRequest;
+ const output = $('partyScore');
+ output.hidden = false;
+ output.textContent = 'Saving party score…';
+ try {
+  const message = await partySession.submit(result);
+  if (request === partyScoreRequest) output.textContent = message;
+ } catch (error) {
+  if (request === partyScoreRequest) output.textContent = error.message;
+ }
+}
 const quickConfig=()=>{const maze_id=current().id,selected=specialChallenge?.maze_id===maze_id&&specialChallenge.strategy===strategy&&specialChallenge.difficulty===difficulty;return {maze_id,strategy,difficulty,seed:selected?specialChallenge.seed:quickPlay.seed(maze_id,strategy,difficulty),day:selected?specialChallenge.day:undefined}};
 function refreshQuick(){if(catalog.length)quickPlay.updateSetup(quickConfig(),catalog.length)}
 const colors={wall:'#263647',free:'#101a26',unknown:'#5f6978',memoryFree:'#174247',memoryWall:'#60413a',object:'#f19a43',ped:'#f26970',cyan:'#49e0eb',gold:'#ffca63',robot:'#64b4ff'};
@@ -61,7 +103,7 @@ async function place(cell,remove=false,kind=tool){
 }
 function moveCursor(dx,dy){const m=current();cursor=[Math.max(0,Math.min(m.width-1,cursor[0]+dx)),Math.max(0,Math.min(m.height-1,cursor[1]-dy))];renderEditor()}
 function cycleStrategy(delta){const i=HERO_NAMES.indexOf(strategy);selectHero(HERO_NAMES[(i+delta+3)%3],delta)}
-function setMaze(n,special=false){if(editing||starting||settingsOpen||!catalog.length)return;const next=(n+catalog.length)%catalog.length;specialChallenge=null;revision++;mazeIndex=next;cursor=[Math.min(cursor[0],current().width-1),Math.min(cursor[1],current().height-1)];clearEdits();refreshQuick()}
+function setMaze(n,special=false){if(partySession||editing||starting||settingsOpen||!catalog.length)return;const next=(n+catalog.length)%catalog.length;specialChallenge=null;revision++;mazeIndex=next;cursor=[Math.min(cursor[0],current().width-1),Math.min(cursor[1],current().height-1)];clearEdits();refreshQuick()}
 function cycleMaze(delta){const count=catalog.length;if(!count)return;setMaze(mazeIndex>=count?(delta>0?0:count-1):(mazeIndex+delta+count)%count)}
 function pointerCell(e){
  const canvas=e.currentTarget,r=canvas.getBoundingClientRect(),d=dimensions(canvas,current());
@@ -78,7 +120,12 @@ $('editorCanvas').addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&t
 $('editorCanvas').addEventListener('pointercancel',()=>{touchStart=null});
 $('editorCanvas').addEventListener('contextmenu',e=>e.preventDefault());$('prevMaze').onclick=()=>cycleMaze(-1);$('nextMaze').onclick=()=>cycleMaze(1);$('objectTool').onclick=()=>setTool('object');$('pedTool').onclick=()=>setTool('ped');document.querySelectorAll('.strategy').forEach(b=>b.onclick=()=>selectHero(b.dataset.strategy));
 function screen(name){quickPlay.setMusicMode(name==='liveScreen'?'play':'menu');if(matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>window.scrollTo(0,0));g1View.hide();stopResultEffects();$('settingsBtn').hidden=name!=='setupScreen';document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(name).classList.add('active');if(name==='setupScreen'){positionHeroRing(heroAngle);playHeroMotion(strategy)}else {++heroSpin;heroTarget=HERO_NAMES.indexOf(strategy);positionHeroRing(heroTarget);stopHeroMotion()}}
-async function startChallenge(cfg=null){if(starting||editing||settingsOpen||quickPlay.baselineBusy()||!$('tutorialModal').hidden||!$('localScoreModal').hidden||$('startBtn').disabled)return;starting=true;try{const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
+async function startChallenge(cfg=null){if(starting||editing||settingsOpen||quickPlay.baselineBusy()||!$('tutorialModal').hidden||!$('localScoreModal').hidden||$('startBtn').disabled)return;starting=true;try{
+ if (partyCode !== null) {
+  if (!partySession || !partyPlaying) throw Error('Return to the party lobby to check the challenge status.');
+  await partySession.assertPlaying();
+ }
+ const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
 $('startBtn').onclick=()=>startChallenge().catch(e=>toast(e.message));function connectWS(){browserGame.play(s=>{liveState=s;if(!skipping||s.status==='finished')drawLive(s);if(s.status==='finished'&&$('liveScreen').classList.contains('active')){lastResult=s.result;showResult(s.result,s)}},e=>{$('liveStatus').textContent=e.message;toast(e.message);console.error('Game engine:',e);screen('setupScreen');skipping=false})}
 async function skipChallenge(){
  if(skipping||pauseBusy||liveState?.status!=='running'||!$('liveScreen').classList.contains('active'))return;
@@ -186,7 +233,9 @@ function showResult(r,finalState){
  const items=[['MAZE',String(catalog.findIndex(m=>m.id===r.maze_id)+1)],['STRATEGY',r.strategy.toUpperCase()],['DIFFICULTY',(r.difficulty||difficulty).toUpperCase()],['SCORE',(r.game_score??r.elapsed_steps)+' / '+limit],['OBSERVATIONS',r.observation_count+' / '+(r.max_observations??rules().max_observations)]];
  $('resultSummary').replaceChildren(...items.map(([key,value])=>{const box=document.createElement('div'),label=document.createElement('small'),num=document.createElement('b');box.dataset.stat=key.toLowerCase();label.textContent=key;num.textContent=value;box.append(label,num);return box}));
  const m=catalog.find(x=>x.id===r.maze_id)||current();drawMemory($('finalMemoryCanvas'),m,finalState);
- quickPlay.score(r,mazeIndex,catalog.length);showResultReaction(r.strategy,human,true);
+ quickPlay.score(r,mazeIndex,catalog.length);
+ if (partySession) void submitPartyResult(r);
+ showResultReaction(r.strategy,human,true);
 }
 async function backToEditor(keep){if(starting||quickPlay.baselineBusy())return;quickPlay.invalidate();starting=true;try{await api('/api/reset',{method:'POST'});if(ws){ws.onclose=null;ws.close()}screen('setupScreen');if(keep){renderEditor();await validate()}else clearEdits();refreshQuick()}catch(e){toast(e.message)}finally{starting=false}}
 $('newBtn').onclick=()=>backToEditor(true);
@@ -279,6 +328,7 @@ function stopHeroMotion(){
  heroCards.forEach(card=>card.classList.remove('motion-playing'));
 }
 function selectHero(name,direction=0){
+ if (partySession && name !== strategy) return;
  if(!HERO_NAMES.includes(name)||!$('setupScreen').classList.contains('active')||settingsOpen)return;
  if(name===strategy&&!direction){playHeroMotion(name);return}
  stopHeroMotion();
@@ -331,7 +381,12 @@ async function initializeGame(){
    const img=card.querySelector('img');img.src=still;await img.decode();
   }));
   catalog=d.mazes;difficultyRules=d.difficulties;syncDifficulty();renderEditor();await validate();
-  const friend=quickPlay.readFriend(catalog);if(friend)await applyQuickChallenge(friend);refreshQuick();
+  if (partyCode !== null) {
+   await initializeParty();
+  } else {
+   const friend=quickPlay.readFriend(catalog);if(friend)await applyQuickChallenge(friend);
+  }
+  refreshQuick();
   $('portraitStatus').hidden=true;
   document.body.classList.remove('booting');$('bootLoading').hidden=true;
   gamepadLoop();playHeroMotion(strategy);quickPlay.initialize();
@@ -370,11 +425,12 @@ function openSettings(){if(settingsOpen||editing||starting||!rules()||!$('tutori
 function closeSettings(){resetDifficultyStick();settingsOpen=false;$('settingsModal').hidden=true}
 function moveDifficulty(delta){pendingDifficulty=LEVELS[(LEVELS.indexOf(pendingDifficulty)+delta+LEVELS.length)%LEVELS.length];renderDifficultyOptions()}
 function changeDifficulty(delta){if(editing||starting||settingsOpen)return;setDifficulty(LEVELS[(LEVELS.indexOf(difficulty)+delta+LEVELS.length)%LEVELS.length]);}
-async function applyQuickChallenge(c){if(starting||editing||settingsOpen||!catalog.length)return;const i=catalog.findIndex(m=>m.id===c.maze_id);if(i<0)return;setMaze(i,true);setDifficulty(c.difficulty);selectHero(c.strategy);specialChallenge=c;refreshQuick();await validate()}
+async function applyQuickChallenge(c){if(partySession||starting||editing||settingsOpen||!catalog.length)return;const i=catalog.findIndex(m=>m.id===c.maze_id);if(i<0)return;setMaze(i,true);setDifficulty(c.difficulty);selectHero(c.strategy);specialChallenge=c;refreshQuick();await validate()}
 $('localBoardBtn').onclick=()=>{if(catalog.length)quickPlay.openBoard(quickConfig())};
 $('dailyBtn').onclick=()=>applyQuickChallenge(quickPlay.daily(catalog)).then(()=>toast('Daily challenge selected · UTC date')).catch(e=>toast(e.message));
 $('nextStage').onclick=async()=>{await backToEditor(false);if($('setupScreen').classList.contains('active'))cycleMaze(1)};
 function setDifficulty(next){
+ if (partySession) return;
  if(next!==difficulty){
   difficulty=next;revision++;
   const before=objects.length+pedestrians.length,rule=rules();

@@ -1,0 +1,57 @@
+{
+  "rules": {
+    "hosts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "parties": {
+      "$code": {
+        "meta": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('hosts').child(auth.uid).val() === true && $code.matches(/^[a-f0-9]{32}$/) && newData.exists() && ((!data.exists() && newData.child('owner').val() === auth.uid && newData.child('phase').val() === 'lobby') || (data.child('owner').val() === auth.uid && ((data.child('phase').val() === 'lobby' && newData.child('phase').val() === 'playing') || (data.child('phase').val() === 'playing' && newData.child('phase').val() === 'ended'))))",
+          ".validate": "newData.hasChildren(['owner','phase','maze_id','strategy','difficulty','seed'])",
+          "owner": {
+            ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val())"
+          },
+          "phase": {
+            ".validate": "newData.val() === 'lobby' || newData.val() === 'playing' || newData.val() === 'ended'"
+          },
+          "maze_id": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100 && (!data.exists() || data.val() === newData.val())"
+          },
+          "strategy": {
+            ".validate": "(newData.val() === 'periodic' || newData.val() === 'age' || newData.val() === 'uncertainty') && (!data.exists() || data.val() === newData.val())"
+          },
+          "difficulty": {
+            ".validate": "(newData.val() === 'easy' || newData.val() === 'medium' || newData.val() === 'hard') && (!data.exists() || data.val() === newData.val())"
+          },
+          "seed": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 2147483647 && (!data.exists() || data.val() === newData.val())"
+          },
+          "$other": {
+            ".validate": false
+          },
+          ".read": "auth != null && $code.matches(/^[a-f0-9]{32}$/)"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('parties').child($code).child('meta').child('phase').val() === 'lobby' && !data.exists() && newData.exists() && !newData.child('score').exists()",
+            ".validate": "newData.hasChildren(['name'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 24 && newData.val().matches(/.*\\S.*/) && (!data.exists() || data.val() === newData.val())"
+            },
+            "score": {
+              ".write": "auth != null && auth.uid === $uid && root.child('parties').child($code).child('meta').child('phase').val() === 'playing' && data.parent().child('name').exists() && newData.exists()",
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && (!data.exists() || newData.val() >= data.val()) && ((root.child('parties').child($code).child('meta').child('difficulty').val() === 'easy' && newData.val() <= 80) || (root.child('parties').child($code).child('meta').child('difficulty').val() === 'medium' && newData.val() <= 120) || (root.child('parties').child($code).child('meta').child('difficulty').val() === 'hard' && newData.val() <= 160))"
+            },
+            "$other": {
+              ".validate": false
+            },
+            ".read": "auth != null && $code.matches(/^[a-f0-9]{32}$/) && auth.uid === $uid"
+          },
+          ".read": "auth != null && $code.matches(/^[a-f0-9]{32}$/) && root.child('parties').child($code).child('meta').child('owner').val() === auth.uid"
+        }
+      }
+    }
+  }
+}

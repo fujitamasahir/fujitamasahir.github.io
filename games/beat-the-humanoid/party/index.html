@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Challenge · Beat the Humanoid</title>
+<link rel="stylesheet" href="./party.css">
+</head>
+<body>
+<main>
+<a href="../">← Beat the Humanoid</a>
+<h1>Party Challenge</h1>
+<p id="status" role="status"></p>
+<section id="host" hidden>
+  <button id="login" type="button">Sign in as host</button>
+  <form id="create" hidden>
+    <label>Maze <select id="maze" required></select></label>
+    <label>Robot <select id="robot"><option value="periodic">The Clock</option><option value="age">The Historian</option><option value="uncertainty">The Detective</option></select></label>
+    <label>Difficulty <select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
+    <button>Create lobby</button>
+  </form>
+  <section id="controls" hidden>
+    <h2>Invite players</h2>
+    <canvas id="qr" aria-label="QR code for joining this party" role="img" hidden></canvas>
+    <a id="invite">Open join link</a>
+    <button id="copy">Copy join link</button>
+    <button id="start">Start challenge</button>
+    <button id="end">End challenge</button>
+    <a href="./">New lobby</a>
+  </section>
+  <section id="ranking" hidden>
+    <h2>Live ranking</h2>
+    <p id="count"></p>
+    <ol id="scores"></ol>
+  </section>
+</section>
+<section id="player" hidden>
+  <form id="join">
+    <label>Username <input id="name" maxlength="24" autocomplete="nickname" required></label>
+    <button>Join challenge</button>
+  </form>
+  <a id="play" hidden>Play the challenge</a>
+</section>
+</main>
+<script type="module" src="./lobby.js"></script>
+</body>
+</html>
