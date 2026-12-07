@@ -293,3 +293,10 @@ body.booting > :not(#bootLoading){visibility:hidden!important;pointer-events:non
 .maze-strip button.locked{position:relative;opacity:.23;cursor:not-allowed}
 .maze-strip button.locked::after{content:"🔒";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;text-shadow:0 1px 3px #000}
 @media(max-width:800px){.maze-strip button.locked::after{font-size:14px}}
+
+#tutorialArt{margin:5px 0 8px;border:1px solid #34475a;border-radius:10px;background:#101925}
+#tutorialArt svg{display:block;width:100%;max-height:130px}
+#tutorialArt .tutorial-scene{display:none}
+#tutorialArt[data-lesson="0"] .scene-0,#tutorialArt[data-lesson="1"] .scene-1,#tutorialArt[data-lesson="2"] .scene-2{display:block}
+#resultProgress{width:min(100%,360px);height:10px;accent-color:#67e1d6;margin:3px auto}
+#resultProgress[hidden]{display:none}
