@@ -25,7 +25,7 @@ const [sx,sy]=maze.start,[gx,gy]=maze.goal;ctx.save();ctx.translate(d.x+(sx+.5)*
 if(trajectory.length>1){ctx.beginPath();trajectory.forEach((p,i)=>{const X=d.x+(p[0]+.5)*d.scale,Y=d.y+(displayY(p[1])+.5)*d.scale;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.strokeStyle='#62bdffb0';ctx.lineWidth=Math.max(2,d.scale*.12);ctx.stroke()}
 if(robot){const [x,y]=robot.position;const cx=d.x+(x+.5)*d.scale,cy=d.y+(displayY(y)+.5)*d.scale;ctx.save();ctx.translate(cx,cy);ctx.rotate((northUp?-1:1)*robot.heading_yaw);ctx.fillStyle=colors.robot;ctx.shadowColor=colors.robot;ctx.shadowBlur=d.scale*.8;ctx.beginPath();ctx.moveTo(d.scale*.4,0);ctx.lineTo(-d.scale*.25,-d.scale*.25);ctx.lineTo(-d.scale*.18,d.scale*.25);ctx.closePath();ctx.fill();ctx.restore()}
 if(editor&&cursorCell){const[x,y]=cursorCell;ctx.strokeStyle='#eaf8ff';ctx.lineWidth=3;ctx.strokeRect(d.x+x*d.scale+1,d.y+displayY(y)*d.scale+1,d.scale-2,d.scale-2)} }
-let stripIndex=-1;
+let stripIndex=-1,stripUnlocked=-1;
 function updateMazeStrip(){
  const strip=$('mazeStrip');
  if(!strip.children.length){
@@ -39,8 +39,8 @@ function updateMazeStrip(){
    button.append(canvas);strip.append(button);
   });
  }
- stripIndex=mazeIndex;
- Array.from(strip.children).forEach((b,index)=>{const locked=index>=quickPlay.unlocked(catalog.length)&&index!==mazeIndex;b.classList.toggle('selected',index===mazeIndex);b.classList.toggle('locked',locked);b.disabled=locked;b.setAttribute('aria-pressed',String(index===mazeIndex));b.setAttribute('aria-label','Maze '+(index+1)+(locked?' (locked)':''));});
+ const unlocked=quickPlay.unlocked(catalog.length);if(stripIndex===mazeIndex&&stripUnlocked===unlocked)return;stripIndex=mazeIndex;stripUnlocked=unlocked;
+ Array.from(strip.children).forEach((b,index)=>{const locked=index>=unlocked&&index!==mazeIndex;b.classList.toggle('selected',index===mazeIndex);b.classList.toggle('locked',locked);b.disabled=locked;b.setAttribute('aria-pressed',String(index===mazeIndex));b.setAttribute('aria-label','Maze '+(index+1)+(locked?' (locked)':''));});
 }
 function inventoryIcon(object){
  return object?'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 12L20 3L37 12L20 22Z" fill="#ffd18b" stroke="#bc813e"/><path d="M3 12L20 22V38L3 28Z" fill="#bd7632"/><path d="M20 22L37 12V28L20 38Z" fill="#805020"/><path d="M12 7L29 17V32" fill="none" stroke="#fff1bd" stroke-width="3" opacity=".7"/></svg>':'<svg viewBox="0 0 40 48" aria-hidden="true"><ellipse cx="20" cy="45" rx="13" ry="2" fill="#0005"/><circle cx="20" cy="8" r="6" fill="#f0b78d"/><path d="M14 15Q20 12 26 15L29 29H11Z" fill="#e47775"/><path d="M14 18L7 29M26 18L33 29" stroke="#f0b78d" stroke-width="5" stroke-linecap="round"/><path d="M16 28L14 43M24 28L26 43" stroke="#526b8a" stroke-width="7" stroke-linecap="round"/><path d="M11 44H16M24 44H30" stroke="#222e40" stroke-width="4" stroke-linecap="round"/><path d="M16 16L14 26" stroke="#ffaaa0" stroke-width="2"/></svg>';
