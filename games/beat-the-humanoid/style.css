@@ -300,3 +300,59 @@ body.booting > :not(#bootLoading){visibility:hidden!important;pointer-events:non
 #tutorialArt[data-lesson="0"] .scene-0,#tutorialArt[data-lesson="1"] .scene-1,#tutorialArt[data-lesson="2"] .scene-2{display:block}
 #resultProgress{width:min(100%,360px);height:10px;accent-color:#67e1d6;margin:3px auto}
 #resultProgress[hidden]{display:none}
+
+/* Four illustrated rules, aligned robots, and minimal play HUD. */
+#tutorialModal .settings-dialog{width:min(850px,94vw);max-height:94dvh;overflow:auto;padding:18px}
+#tutorialModal .tutorial-kicker{display:none}
+#tutorialTitle{text-align:center;margin:0 0 12px}
+#tutorialArt.rule-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:0;background:none;margin:0}
+.rule-card{background:#101c2a;border:1px solid #38546c;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 5px;gap:6px}
+.rule-card svg{width:100%;height:auto;max-height:150px}
+.rule-card b{font-size:clamp(13px,1.7vw,17px);line-height:1.2;color:#e7f4ff}
+#tutorialText{text-align:center;font-size:13px;color:#aebed0;margin:10px 0 0}
+#tutorialModal .settings-actions{margin-top:12px}
+#tutorialClose[hidden]{display:none}
+#hero .hero-card{width:33.333%;height:100%;transition:opacity .18s;cursor:pointer}
+#hero .hero-card .character-portrait,#hero .hero-card #heroMotion{width:100%;height:100%;object-fit:contain;animation:none}
+#hero .hero-arrow{display:none}
+#setupScreen .strategy-row{height:auto;min-height:65px}
+#strategyGroup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;height:auto}
+#strategyGroup .strategy{position:static;width:100%;height:auto;min-height:65px;transform:none!important;opacity:1!important;background:#14202d;border:1px solid #31465a;padding:7px 3px}
+#strategyGroup .strategy.active{border-color:var(--accent);background:#1b3445}
+#strategyGroup .strategy b{font-size:clamp(12px,1.25vw,19px);overflow-wrap:normal;letter-spacing:0}
+#strategyGroup .strategy small{font-size:clamp(10px,1vw,14px);color:#b7c8d7}
+#liveScreen .live-grid{grid-template-columns:minmax(0,1fr);width:min(100%,1100px);align-self:center}
+#liveScreen .live-grid>.map-card:nth-child(2),#liveDifficulty,#liveScreen .live-count:nth-child(2),#liveScreen .quick-live-hud>label:not(:nth-child(2)),#liveScreen #renderStatus,#liveScreen .pause-hint{display:none!important}
+body:has(#liveScreen.active) .browser-banner,body:has(#liveScreen.active) #padStatus{display:none}
+#liveScreen .live-head{justify-content:center;order:0;margin:0}
+#liveScreen .live-badges>span{background:transparent;border:0;padding:4px;font-size:13px}
+#liveScreen .live-counters{order:1;position:static;display:flex;justify-content:center;align-items:center;margin:0;padding:6px 0;width:100%;border:0;background:none;font-size:20px}
+#liveScreen .live-count{display:flex;gap:7px;align-items:baseline}
+#liveScreen .live-counters b{font-size:clamp(32px,4vw,52px);min-width:0}
+#liveScreen .quick-live-hud{order:2;display:flex;justify-content:center;margin:0;background:none;padding:4px 0;font-size:15px}
+#liveScreen .quick-live-hud meter{width:80px}
+#liveScreen .live-grid{order:3;min-height:0;gap:0}
+#liveScreen .map-card{padding:4px;border:0;background:transparent}
+#liveScreen #livePanelTitle{display:none}
+#liveScreen.paused #livePanelTitle{display:flex;justify-content:center;height:24px;font-size:14px}
+#liveScreen .live-actions{order:5;position:static;background:none}
+#liveScreen .pause-tools{order:4}
+#liveScreen .pause-tools button,#liveScreen .live-actions button{display:flex;justify-content:center;align-items:center;gap:7px;min-height:46px}
+#liveScreen .pause-tools button span,#liveScreen .live-actions button small{font-size:12px;color:#ffd16a;white-space:nowrap;font-weight:600}
+#liveScreen .touch-caption{display:none}
+#liveScreen .live-status{order:6;font-size:13px}
+#liveScreen .contact-alert{position:static;transform:none;order:7;align-self:center;white-space:normal;padding:5px 10px;font-size:14px}
+#liveScreen .contact-alert[hidden]{display:none}
+@media(max-width:800px){
+ #tutorialArt.rule-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #tutorialModal .settings-dialog{padding:14px}
+ .rule-card svg{max-height:100px}
+ #setupScreen .hero{height:145px;min-height:145px}
+ #strategyGroup .strategy{min-height:65px}
+ #strategyGroup .strategy b{font-size:12px}
+ #strategyGroup .strategy small{font-size:11px}
+ #liveScreen .live-grid{width:100%}
+ #liveScreen .live-grid .map-card canvas,#liveScreen .live-grid .map-card #scene3d,#liveScreen .live-grid .map-card .g1-three-view{max-height:46dvh}
+ #liveScreen .live-actions button,#liveScreen .pause-tools button{font-size:14px}
+ #liveScreen .live-counters .count-label{font-size:15px}
+}
