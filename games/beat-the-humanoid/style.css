@@ -391,3 +391,10 @@ body:has(#liveScreen.active) .browser-banner,body:has(#liveScreen.active) #padSt
  #liveScreen.paused #truthCanvas{max-height:53dvh}
  #liveScreen .live-actions{position:sticky;bottom:0;z-index:9;background:#0b111a;padding:6px 0}
 }
+
+.party-match :is(#prevMaze, #nextMaze, #mazeStrip, #heroPrev, #heroNext, #nextStage, #experimentReviewBtn) {
+  visibility: hidden;
+}
+.party-match :is(#heroRing, #strategyGroup) { pointer-events: none; }
+.browser-banner #partyLink { white-space: nowrap; }
+#partyStatus:empty { display: none; }
