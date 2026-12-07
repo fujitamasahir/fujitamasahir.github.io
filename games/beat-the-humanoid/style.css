@@ -289,3 +289,7 @@ body.booting > :not(#bootLoading){visibility:hidden!important;pointer-events:non
  .quick-result-actions #baselineBtn{grid-column:1/-1}
  .quick-result-actions #shareChallenge{grid-column:auto}
 }
+
+.maze-strip button.locked{position:relative;opacity:.23;cursor:not-allowed}
+.maze-strip button.locked::after{content:"🔒";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;text-shadow:0 1px 3px #000}
+@media(max-width:800px){.maze-strip button.locked::after{font-size:14px}}
