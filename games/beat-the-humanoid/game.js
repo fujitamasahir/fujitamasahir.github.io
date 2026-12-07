@@ -6,6 +6,9 @@ let liveState=null,pausedDraft=null,pauseBusy=false,pauseTool='object',pauseCurs
 let skipping=false,reviewSteps=[],reviewCursor=0,reviewRequest=0,reviewOpening=false;
 let reviewHold={dir:0,since:0,next:0};
 const rules=()=>difficultyRules[difficulty];
+let specialChallenge=null,baselineRunning=false;
+const quickConfig=()=>{const maze_id=current().id;return {maze_id,strategy,difficulty,seed:specialChallenge?.maze_id===maze_id&&specialChallenge.strategy===strategy&&specialChallenge.difficulty===difficulty?specialChallenge.seed:quickPlay.seed(maze_id,strategy,difficulty)}};
+function refreshQuick(){if(catalog.length)quickPlay.updateSetup(quickConfig())}
 const colors={wall:'#263647',free:'#101a26',unknown:'#5f6978',memoryFree:'#174247',memoryWall:'#60413a',object:'#f19a43',ped:'#f26970',cyan:'#49e0eb',gold:'#ffca63',robot:'#64b4ff'};
 async function api(url,options={}){return browserGame.api(url,options)}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
@@ -53,11 +56,11 @@ async function place(cell,remove=false,kind=tool){
  const o=objects.filter(p=>!same(p)),q=pedestrians.filter(p=>!same(p));
  if(!remove&&kind!=='remove'){if(kind==='object'&&!hasO)o.push([x,y]);if(kind==='ped'&&!hasP)q.push([x,y]);}
  editing=true;$('startBtn').disabled=true;
- try{const v=await api('/api/validate',{method:'POST',body:JSON.stringify({maze_id:m.id,objects:o,pedestrians:q,difficulty})});if(!v.valid){toast(v.errors.join(' '));return}objects=o;pedestrians=q;renderEditor()}catch(e){toast(e.message)}finally{editing=false;$('startBtn').disabled=false}
+ try{const v=await api('/api/validate',{method:'POST',body:JSON.stringify({maze_id:m.id,objects:o,pedestrians:q,difficulty})});if(!v.valid){toast(v.errors.join(' '));return}objects=o;pedestrians=q;renderEditor();quickPlay.feedback('tap')}catch(e){toast(e.message)}finally{editing=false;$('startBtn').disabled=false}
 }
 function moveCursor(dx,dy){const m=current();cursor=[Math.max(0,Math.min(m.width-1,cursor[0]+dx)),Math.max(0,Math.min(m.height-1,cursor[1]-dy))];renderEditor()}
 function cycleStrategy(delta){const i=HERO_NAMES.indexOf(strategy);selectHero(HERO_NAMES[(i+delta+3)%3],delta)}
-function setMaze(n){if(editing||starting||settingsOpen)return;revision++;mazeIndex=(n+catalog.length)%catalog.length;cursor=[Math.min(cursor[0],current().width-1),Math.min(cursor[1],current().height-1)];clearEdits()}
+function setMaze(n){if(editing||starting||settingsOpen)return;specialChallenge=null;revision++;mazeIndex=(n+catalog.length)%catalog.length;cursor=[Math.min(cursor[0],current().width-1),Math.min(cursor[1],current().height-1)];clearEdits();refreshQuick()}
 function pointerCell(e){
  const canvas=e.currentTarget,r=canvas.getBoundingClientRect(),d=dimensions(canvas,current());
  const scale=Math.min(r.width/canvas.width,r.height/canvas.height);
@@ -72,8 +75,8 @@ $('editorCanvas').addEventListener('pointerdown',e=>{if(e.pointerType==='touch')
 $('editorCanvas').addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&touchStart?.id===e.pointerId){const p=touchStart;touchStart=null;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<12)editAtPointer(e)}});
 $('editorCanvas').addEventListener('pointercancel',()=>{touchStart=null});
 $('editorCanvas').addEventListener('contextmenu',e=>e.preventDefault());$('prevMaze').onclick=()=>setMaze(mazeIndex-1);$('nextMaze').onclick=()=>setMaze(mazeIndex+1);$('objectTool').onclick=()=>setTool('object');$('pedTool').onclick=()=>setTool('ped');document.querySelectorAll('.strategy').forEach(b=>b.onclick=()=>selectHero(b.dataset.strategy));
-function screen(name){if(matchMedia('(max-width:800px)').matches)window.scrollTo(0,0);g1View.hide();stopResultEffects();$('settingsBtn').hidden=name!=='setupScreen';document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(name).classList.add('active');if(name==='setupScreen'){positionHeroRing(heroAngle);playHeroMotion(strategy)}else {++heroSpin;heroTarget=HERO_NAMES.indexOf(strategy);positionHeroRing(heroTarget);stopHeroMotion()}}
-async function startChallenge(cfg=null){if(starting||editing||settingsOpen||$('startBtn').disabled)return;starting=true;try{const payload=cfg||{maze_id:current().id,objects,pedestrians,strategy,difficulty,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> SKIP TO RESULTS';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=payload.strategy.toUpperCase();$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
+function screen(name){if(matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>window.scrollTo(0,0));g1View.hide();stopResultEffects();$('settingsBtn').hidden=name!=='setupScreen';document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(name).classList.add('active');if(name==='setupScreen'){positionHeroRing(heroAngle);playHeroMotion(strategy)}else {++heroSpin;heroTarget=HERO_NAMES.indexOf(strategy);positionHeroRing(heroTarget);stopHeroMotion()}}
+async function startChallenge(cfg=null){if(starting||editing||settingsOpen||baselineRunning||!$('tutorialModal').hidden||$('startBtn').disabled)return;starting=true;try{const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> SKIP TO RESULTS';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
 $('startBtn').onclick=()=>startChallenge().catch(e=>toast(e.message));function connectWS(){browserGame.play(s=>{liveState=s;if(!skipping||s.status==='finished')drawLive(s);if(s.status==='finished'&&$('liveScreen').classList.contains('active')){lastResult=s.result;showResult(s.result,s)}},e=>{$('liveStatus').textContent=e.message;toast(e.message);console.error('Game engine:',e);screen('setupScreen');skipping=false})}
 async function skipChallenge(){
  if(skipping||pauseBusy||liveState?.status!=='running'||!$('liveScreen').classList.contains('active'))return;
@@ -87,8 +90,8 @@ const paused=()=>liveState?.status==='paused'&&!!pausedDraft;
 function setPauseTool(kind){pauseTool=kind;$('pauseObject').classList.toggle('active',kind==='object');$('pausePed').classList.toggle('active',kind==='ped')}
 function syncPauseControls(){
  const status=liveState?.status||'loading',isPaused=status==='paused',pending=pauseBusy||status==='pausing'||status==='resuming';
- $('pauseBtn').innerHTML='<kbd class="b">B</kbd> '+(status==='pausing'?'PAUSING…':status==='resuming'?'RESUMING…':isPaused?'RESUME':'PAUSE');
- $('pauseBtn').disabled=pending||skipping||!['running','paused'].includes(status);
+ $('pauseBtn').innerHTML='<kbd class="b">B</kbd> '+(status==='pausing'?'PAUSING…':status==='resuming'?'RESUMING…':isPaused?'RESUME':'FREEZE · ⚡ 1');
+ $('pauseBtn').disabled=pending||skipping||!['running','paused'].includes(status)||(!isPaused&&quickPlay.energy()<1);
  $('skipBtn').disabled=pending||isPaused||skipping||status!=='running';
  $('pauseTools').hidden=!isPaused;
  $('livePanelTitle').textContent=isPaused?'TIME STOPPED · EDIT ENVIRONMENT':'HUMANOID IN MOTION';
@@ -103,6 +106,7 @@ async function editPaused(cell,kind=pauseTool,removeOnly=false){
  const index=items.findIndex(p=>sameCell(p,cell));
  if(index>=0){items.splice(index,1);drawPauseEditor();return}
  if(removeOnly)return;
+ const cost=kind==='object'?1:2;if(quickPlay.energy()<cost){toast('Not enough energy for this obstacle.');return}
  if(x<0||y<0||x>=m.width||y>=m.height||m.wall_rows[y][x]!=='0'||sameCell(cell,m.start)||sameCell(cell,m.goal)||sameCell(cell,liveState.position)){toast('Choose an open cell away from Start, Goal and the humanoid.');return}
  if(other.some(p=>sameCell(p,cell))){toast('Remove the other hazard first.');return}
  if(items.length>=cap){toast('Placement limit reached. Remove an existing '+(kind==='object'?'object':'pedestrian')+' first.');return}
@@ -114,22 +118,26 @@ async function editPaused(cell,kind=pauseTool,removeOnly=false){
   const verdict=await api('/api/validate-paused',{method:'POST',body:JSON.stringify(candidate)});
   if(!paused()||pausedDraft!==draft)return;
   if(!verdict.valid){toast(verdict.errors.join(' '));return}
-  pausedDraft=candidate;drawPauseEditor();
+  pausedDraft=candidate;quickPlay.charge(cost);drawPauseEditor();
  }catch(error){toast(error.message)}finally{pauseBusy=false;syncPauseControls()}
 }
 async function togglePause(){
  if(pauseBusy||skipping||!$('liveScreen').classList.contains('active')||!['running','paused'].includes(liveState?.status))return;
- const wasPaused=paused();pauseBusy=true;syncPauseControls();
+ const wasPaused=paused();if(!wasPaused&&quickPlay.energy()<1){toast('No energy left to freeze time.');return}pauseBusy=true;syncPauseControls();
  try{
   const options={method:'POST'};
   if(wasPaused)options.body=JSON.stringify({step:pausedDraft.step,objects:pausedDraft.objects,pedestrians:pausedDraft.pedestrians});
   await api(wasPaused?'/api/resume':'/api/pause',options);
-  if(wasPaused&&liveState?.status==='paused')liveState={...liveState,status:'resuming'};
+  if(wasPaused&&liveState?.status==='paused')liveState={...liveState,status:'resuming'};else if(!wasPaused){quickPlay.charge(1);if(liveState?.status==='running')liveState={...liveState,status:'pausing'}}
  }catch(error){toast(error.message)}finally{pauseBusy=false;syncPauseControls()}
 }
 $('pauseBtn').onclick=togglePause;$('pauseObject').onclick=()=>setPauseTool('object');$('pausePed').onclick=()=>setPauseTool('ped');
-$('truthCanvas').addEventListener('pointermove',e=>{if(!paused()||pauseBusy)return;const [x,y]=pointerCell(e),m=current();if(x>=0&&y>=0&&x<m.width&&y<m.height){pauseCursor=[x,y];drawPauseEditor()}});
-$('truthCanvas').addEventListener('pointerdown',e=>{if(!paused()||pauseBusy)return;const [x,y]=pointerCell(e),m=current();if(x<0||y<0||x>=m.width||y>=m.height)return;pauseCursor=[x,y];if(e.button===2){const kind=pausedDraft.objects.some(p=>sameCell(p,pauseCursor))?'object':'ped';editPaused(pauseCursor,kind,true)}else if(e.button===0)editPaused(pauseCursor)});
+$('truthCanvas').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!paused()||pauseBusy)return;const [x,y]=pointerCell(e),m=current();if(x>=0&&y>=0&&x<m.width&&y<m.height){pauseCursor=[x,y];drawPauseEditor()}});
+function editLivePointer(e){if(!paused()||pauseBusy)return;const [x,y]=pointerCell(e),m=current();if(x<0||y<0||x>=m.width||y>=m.height)return;pauseCursor=[x,y];if(e.button===2){const kind=pausedDraft.objects.some(p=>sameCell(p,pauseCursor))?'object':'ped';editPaused(pauseCursor,kind,true)}else if(e.button===0||e.pointerType==='touch')editPaused(pauseCursor)}
+let liveTouch=null;
+$('truthCanvas').addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){liveTouch={id:e.pointerId,x:e.clientX,y:e.clientY};return}editLivePointer(e)});
+$('truthCanvas').addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&liveTouch?.id===e.pointerId){const p=liveTouch;liveTouch=null;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<12)editLivePointer(e)}});
+$('truthCanvas').addEventListener('pointercancel',()=>{liveTouch=null});
 $('truthCanvas').addEventListener('contextmenu',e=>{if(paused())e.preventDefault()});
 
 function drawMemory(canvas,m,s){
@@ -137,6 +145,7 @@ function drawMemory(canvas,m,s){
  drawMap(canvas,m,{northUp:true,objects:s.objects||[],peds:s.people||[],robot,trajectory:s.trajectory||[],memory:s.memory||m.wall_rows.map(r=>r.split('').map(()=>-1)),observedObjects:s.observed_objects||[],observedPeople:s.observed_people||[]});
 }
 function drawLive(s){
+ quickPlay.updateFrame(s);
  if(s.status==='paused'&&(!pausedDraft||pausedDraft.step!==s.step)){pausedDraft={step:s.step,objects:(s.objects||[]).map(p=>[...p]),pedestrians:(s.people||[]).map(p=>[...p])};pauseCursor=[...(s.position||[1,1])];setPauseTool('object')}
  if(s.status==='running')pausedDraft=null;
  syncPauseControls();
@@ -150,6 +159,7 @@ function drawLive(s){
  if(s.status==='paused')drawPauseEditor();else drawMap($('truthCanvas'),m,common);
  if(s.status!=='paused'&&lastConfig?.render_3d){const ok=g1View.draw($('truthCanvas'),m,s);if(!ok){g1View.hide();$('truthCanvas').hidden=false;$('renderStatus').textContent='3D unavailable · 2D fallback';}}
  drawMemory($('memoryCanvas'),m,s);
+ if($('routeHint').checked){const canvas=$('memoryCanvas'),route=quickPlay.estimatedRoute(m,s),ctx=canvas.getContext('2d'),d=dimensions(canvas,m);if(route.length>1){ctx.save();ctx.strokeStyle='#ffd77b';ctx.lineWidth=Math.max(2,d.scale*.13);ctx.setLineDash([d.scale*.25,d.scale*.22]);ctx.beginPath();route.forEach(([x,y],i)=>{const X=d.x+(x+.5)*d.scale,Y=d.y+(m.height-y-.5)*d.scale;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke();ctx.restore()}}
  $('liveStatus').textContent=s.status==='pausing'?'Stopping at the next completed step…':s.status==='resuming'?'Resuming simulation…':'';
  const hits=s.contact_events||[];const last=hits[hits.length-1];
  $('liveContact').hidden=!last;if(last)$('liveContact').textContent=contactMessage(last);
@@ -171,9 +181,9 @@ function showResult(r,finalState){
  const items=[['MAZE',String(catalog.findIndex(m=>m.id===r.maze_id)+1)],['STRATEGY',r.strategy.toUpperCase()],['DIFFICULTY',(r.difficulty||difficulty).toUpperCase()],['STEPS',r.elapsed_steps+' / '+limit],['OBSERVATIONS',r.observation_count+' / '+(r.max_observations??rules().max_observations)]];
  $('resultSummary').replaceChildren(...items.map(([key,value])=>{const box=document.createElement('div'),label=document.createElement('small'),num=document.createElement('b');box.dataset.stat=key.toLowerCase();label.textContent=key;num.textContent=value;box.append(label,num);return box}));
  const m=catalog.find(x=>x.id===r.maze_id)||current();drawMemory($('finalMemoryCanvas'),m,finalState);
- showResultReaction(r.strategy,human);
+ quickPlay.score(r);showResultReaction(r.strategy,human,Number(r.actual_unwanted_contacts)===0);
 }
-async function backToEditor(keep){if(starting)return;starting=true;try{await api('/api/reset',{method:'POST'});if(ws){ws.onclose=null;ws.close()}screen('setupScreen');if(keep){renderEditor();await validate()}else clearEdits()}catch(e){toast(e.message)}finally{starting=false}}
+async function backToEditor(keep){if(starting||baselineRunning)return;quickPlay.invalidate();starting=true;try{await api('/api/reset',{method:'POST'});if(ws){ws.onclose=null;ws.close()}screen('setupScreen');if(keep){renderEditor();await validate()}else clearEdits();refreshQuick()}catch(e){toast(e.message)}finally{starting=false}}
 $('newBtn').onclick=()=>backToEditor(true);
 let fullscreenPending=false;
 function fullscreenElement(){return document.fullscreenElement||document.webkitFullscreenElement||null}
@@ -222,12 +232,12 @@ if(gp){for(let i=0;i<gp.buttons.length;i++)if(pressed(gp,i))cur.add(i);if(!padRe
 if(edge(8))toggleFullscreen();
 const repeat=(i,fn)=>{if(!cur.has(i)){delete repeats[i];return}if(edge(i)||now>=(repeats[i]??0)){fn();repeats[i]=now+(edge(i)?350:140)}};
 if(settingsOpen){const s=difficultyStickStep(difficultyStick,gp.axes[0]||0,gp.axes[1]||0,now);difficultyStick=s.state;if(edge(0))applyDifficulty();else if(edge(1)||edge(9))closeSettings();else if(edge(12)||edge(14))moveDifficulty(-1);else if(edge(13)||edge(15))moveDifficulty(1);else if(s.delta&&!cur.has(12)&&!cur.has(13)&&!cur.has(14)&&!cur.has(15))moveDifficulty(s.delta)}
-else if($('setupScreen').classList.contains('active')){if(edge(9)){openSettings()}else {let dx=Math.abs(gp.axes[0]||0)>.24?Math.sign(gp.axes[0]):0,dy=Math.abs(gp.axes[1]||0)>.24?Math.sign(gp.axes[1]):0;if((dx||dy)&&now-lastMove>125){moveCursor(dx,dy);lastMove=now}repeat(14,()=>setMaze(mazeIndex-1));repeat(15,()=>setMaze(mazeIndex+1));if(edge(12))setMaze(mazeIndex-1);if(edge(13))setMaze(mazeIndex+1);const dir=stickDirection(gp.axes[2]||0,heroStickDir);if(dir&&dir!==heroStickDir)cycleStrategy(dir);heroStickDir=dir;if(edge(6))changeDifficulty(-1);else if(edge(7))changeDifficulty(1);if(edge(2))place([...cursor],false,'object');else if(edge(3))place([...cursor],false,'ped');else if(edge(1))$('experimentReviewBtn').click();else if(edge(0))$('startBtn').click()}}
+else if($('setupScreen').classList.contains('active')&&$('tutorialModal').hidden){if(edge(9)){openSettings()}else {let dx=Math.abs(gp.axes[0]||0)>.24?Math.sign(gp.axes[0]):0,dy=Math.abs(gp.axes[1]||0)>.24?Math.sign(gp.axes[1]):0;if((dx||dy)&&now-lastMove>125){moveCursor(dx,dy);lastMove=now}repeat(14,()=>setMaze(mazeIndex-1));repeat(15,()=>setMaze(mazeIndex+1));if(edge(12))setMaze(mazeIndex-1);if(edge(13))setMaze(mazeIndex+1);const dir=stickDirection(gp.axes[2]||0,heroStickDir);if(dir&&dir!==heroStickDir)cycleStrategy(dir);heroStickDir=dir;if(edge(6))changeDifficulty(-1);else if(edge(7))changeDifficulty(1);if(edge(2))place([...cursor],false,'object');else if(edge(3))place([...cursor],false,'ped');else if(edge(1))$('experimentReviewBtn').click();else if(edge(0))$('startBtn').click()}}
 else if($('liveScreen').classList.contains('active')){if(edge(1))togglePause();else if(paused()&&!pauseBusy){const dx=Math.abs(gp.axes[0]||0)>.24?Math.sign(gp.axes[0]):(cur.has(15)?1:cur.has(14)?-1:0),dy=Math.abs(gp.axes[1]||0)>.24?Math.sign(gp.axes[1]):(cur.has(13)?1:cur.has(12)?-1:0);if((dx||dy)&&now-lastMove>125){movePauseCursor(dx,dy);lastMove=now}if(edge(2)){setPauseTool('object');editPaused([...pauseCursor],'object')}else if(edge(3)){setPauseTool('ped');editPaused([...pauseCursor],'ped')}}else if(edge(0))skipChallenge()}
 else if($('resultScreen').classList.contains('active')){if(edge(0))$('newBtn').click();else if(edge(1))openReview()}
 else if($('reviewScreen').classList.contains('active')){if(edge(1))closeReview();else if(edge(6)){resetReviewHold();renderReview(0)}else if(edge(7)){resetReviewHold();renderReview(reviewSteps.length-1)}else updateReviewSeek(gp,cur,now)}
 }else{padReady=false;for(const k of Object.keys(repeats))delete repeats[k];resetReviewHold();resetDifficultyStick()}if(!$('reviewScreen').classList.contains('active'))resetReviewHold();if(!gp||settingsOpen||!$('setupScreen').classList.contains('active')){heroStickDir=0;delete repeats[14];delete repeats[15]}gamepadPrev=cur;requestAnimationFrame(gamepadLoop)}
-window.addEventListener('keydown',e=>{if(document.body.classList.contains('booting'))return;const k=e.key.toLowerCase();if($('liveScreen').classList.contains('active')){if(['b','x','y','arrowleft','arrowright','arrowup','arrowdown','enter','a'].includes(k))e.preventDefault();if(k==='b'&&!e.repeat)togglePause();else if(paused()&&!pauseBusy){if(k==='arrowleft')movePauseCursor(-1,0);else if(k==='arrowright')movePauseCursor(1,0);else if(k==='arrowup')movePauseCursor(0,-1);else if(k==='arrowdown')movePauseCursor(0,1);else if(k==='x'&&!e.repeat){setPauseTool('object');editPaused([...pauseCursor],'object')}else if(k==='y'&&!e.repeat){setPauseTool('ped');editPaused([...pauseCursor],'ped')}}else if((k==='enter'||k==='a')&&!e.repeat)skipChallenge();return}if($('resultScreen').classList.contains('active')){if(k==='b'){e.preventDefault();if(!e.repeat)openReview()}else if(k==='enter'||k==='a'){e.preventDefault();if(!e.repeat)$('newBtn').click()}return}if($('reviewScreen').classList.contains('active')){if(k==='arrowleft'||k==='arrowright'){e.preventDefault();moveReview(k==='arrowleft'?-1:1)}else if(k==='escape'||k==='b'){e.preventDefault();if(!e.repeat)closeReview()}return}if(!$('setupScreen').classList.contains('active'))return;if(settingsOpen){if(['arrowup','arrowleft','arrowdown','arrowright','enter','escape','b','m'].includes(k)){e.preventDefault();if(k==='arrowup'||k==='arrowleft')moveDifficulty(-1);else if(k==='arrowdown'||k==='arrowright')moveDifficulty(1);else if(k==='enter')applyDifficulty();else closeSettings()}return}if(k==='m'||k==='escape'){e.preventDefault();openSettings();return}if(k==='arrowleft')moveCursor(-1,0);else if(k==='arrowright')moveCursor(1,0);else if(k==='arrowup')moveCursor(0,-1);else if(k==='arrowdown')moveCursor(0,1);else if(k==='[')setMaze(mazeIndex-1);else if(k===']')setMaze(mazeIndex+1);else if(k==='x')place([...cursor],false,'object');else if(k==='y')place([...cursor],false,'ped');else if(k==='b'){e.preventDefault();if(!e.repeat)$('experimentReviewBtn').click()}else if(k==='backspace')place(cursor,true);else if(k==='enter')$('startBtn').click();else if(k===' '){e.preventDefault();startChallenge().catch(e=>toast(e.message))}else if('123'.includes(k)){document.querySelector(`[data-strategy="${['','periodic','age','uncertainty'][+k]}"]`)?.click()}});
+window.addEventListener('keydown',e=>{if(document.body.classList.contains('booting')||!$('tutorialModal').hidden)return;const k=e.key.toLowerCase();if($('liveScreen').classList.contains('active')){if(['b','x','y','arrowleft','arrowright','arrowup','arrowdown','enter','a'].includes(k))e.preventDefault();if(k==='b'&&!e.repeat)togglePause();else if(paused()&&!pauseBusy){if(k==='arrowleft')movePauseCursor(-1,0);else if(k==='arrowright')movePauseCursor(1,0);else if(k==='arrowup')movePauseCursor(0,-1);else if(k==='arrowdown')movePauseCursor(0,1);else if(k==='x'&&!e.repeat){setPauseTool('object');editPaused([...pauseCursor],'object')}else if(k==='y'&&!e.repeat){setPauseTool('ped');editPaused([...pauseCursor],'ped')}}else if((k==='enter'||k==='a')&&!e.repeat)skipChallenge();return}if($('resultScreen').classList.contains('active')){if(k==='b'){e.preventDefault();if(!e.repeat)openReview()}else if(k==='enter'||k==='a'){e.preventDefault();if(!e.repeat)$('newBtn').click()}return}if($('reviewScreen').classList.contains('active')){if(k==='arrowleft'||k==='arrowright'){e.preventDefault();moveReview(k==='arrowleft'?-1:1)}else if(k==='escape'||k==='b'){e.preventDefault();if(!e.repeat)closeReview()}return}if(!$('setupScreen').classList.contains('active'))return;if(settingsOpen){if(['arrowup','arrowleft','arrowdown','arrowright','enter','escape','b','m'].includes(k)){e.preventDefault();if(k==='arrowup'||k==='arrowleft')moveDifficulty(-1);else if(k==='arrowdown'||k==='arrowright')moveDifficulty(1);else if(k==='enter')applyDifficulty();else closeSettings()}return}if(k==='m'||k==='escape'){e.preventDefault();openSettings();return}if(k==='arrowleft')moveCursor(-1,0);else if(k==='arrowright')moveCursor(1,0);else if(k==='arrowup')moveCursor(0,-1);else if(k==='arrowdown')moveCursor(0,1);else if(k==='[')setMaze(mazeIndex-1);else if(k===']')setMaze(mazeIndex+1);else if(k==='x')place([...cursor],false,'object');else if(k==='y')place([...cursor],false,'ped');else if(k==='b'){e.preventDefault();if(!e.repeat)$('experimentReviewBtn').click()}else if(k==='backspace')place(cursor,true);else if(k==='enter')$('startBtn').click();else if(k===' '){e.preventDefault();startChallenge().catch(e=>toast(e.message))}else if('123'.includes(k)){document.querySelector(`[data-strategy="${['','periodic','age','uncertainty'][+k]}"]`)?.click()}});
 $('experimentReviewBtn').onclick=()=>{if(!settingsOpen&&!starting&&!editing)location.href='./h2-review.html'};
 
 
@@ -267,7 +277,7 @@ function selectHero(name,direction=0){
  stopHeroMotion();
  const previous=HERO_NAMES.indexOf(strategy),next=HERO_NAMES.indexOf(name);
  const delta=direction||((next-previous+3)%3===1?1:-1);
- strategy=name;heroTarget+=delta;$('hero').dataset.pose=name;$('portraitStatus').hidden=true;
+ strategy=name;refreshQuick();heroTarget+=delta;$('hero').dataset.pose=name;$('portraitStatus').hidden=true;
  document.querySelectorAll('.strategy').forEach(b=>b.classList.toggle('active',b.dataset.strategy===name));
  const token=++heroSpin,from=heroAngle,to=heroTarget,start=performance.now();
  function turn(now){
@@ -314,9 +324,10 @@ async function initializeGame(){
    const img=card.querySelector('img');img.src=still;await img.decode();
   }));
   catalog=d.mazes;difficultyRules=d.difficulties;syncDifficulty();renderEditor();await validate();
+  const friend=quickPlay.readFriend(catalog);if(friend)await applyQuickChallenge(friend);refreshQuick();
   $('portraitStatus').hidden=true;
   document.body.classList.remove('booting');$('bootLoading').hidden=true;
-  gamepadLoop();playHeroMotion(strategy);
+  gamepadLoop();playHeroMotion(strategy);quickPlay.initialize();
  }catch(error){
   console.error('Game initialization failed',error);
   $('bootLoadingText').textContent='LOADING FAILED · PLEASE RETRY';
@@ -364,12 +375,15 @@ function openSettings(){if(settingsOpen||editing||starting||!rules()||!$('setupS
 function closeSettings(){resetDifficultyStick();settingsOpen=false;$('settingsModal').hidden=true}
 function moveDifficulty(delta){pendingDifficulty=LEVELS[(LEVELS.indexOf(pendingDifficulty)+delta+LEVELS.length)%LEVELS.length];renderDifficultyOptions()}
 function changeDifficulty(delta){if(editing||starting||settingsOpen)return;setDifficulty(LEVELS[(LEVELS.indexOf(difficulty)+delta+LEVELS.length)%LEVELS.length]);}
+async function applyQuickChallenge(c){if(starting||editing||settingsOpen||!catalog.length)return;const i=catalog.findIndex(m=>m.id===c.maze_id);if(i<0)return;setMaze(i);setDifficulty(c.difficulty);selectHero(c.strategy);specialChallenge=c;refreshQuick();await validate()}
+$('dailyBtn').onclick=()=>applyQuickChallenge(quickPlay.daily(catalog)).then(()=>toast('Daily challenge selected · UTC date')).catch(e=>toast(e.message));
+$('nextStage').onclick=async()=>{await backToEditor(false);if($('setupScreen').classList.contains('active'))setMaze(mazeIndex+1)};
 function setDifficulty(next){
  if(next!==difficulty){
   difficulty=next;revision++;
   const before=objects.length+pedestrians.length,rule=rules();
   objects=objects.slice(0,rule.max_static_objects);pedestrians=pedestrians.slice(0,rule.max_pedestrians);
-  syncDifficulty();renderEditor();$('startBtn').disabled=true;
+  syncDifficulty();renderEditor();refreshQuick();$('startBtn').disabled=true;
   validate().catch(error=>toast(error.message));
   if(objects.length+pedestrians.length<before)toast('Extra obstacles removed for '+difficulty.toUpperCase()+'.');
  }
