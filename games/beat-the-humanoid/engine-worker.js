@@ -57,6 +57,18 @@ async function handle(data){
    }finally{wasmBridge.close()}
    return;
   }
+  if(task==='baseline'){
+   if(active)throw Error('An evaluation is already active');
+   if(payload.backend==='mujoco-wasm')await prepareNative(p);
+   try{
+    invoke(p,'session_start',JSON.stringify(payload));active=payload;
+    for(let i=0;i<=payload.rules.step_limit+2;i++){
+     const value=JSON.parse(invoke(p,'session_next',16));
+     if(value.result){postMessage({id:data.id,value:value.result});return}
+    }
+    throw Error('Baseline did not terminate');
+   }finally{closeSession(p)}
+  }
   if(task==='start'){
    if(active)throw Error('An evaluation is already active');
    if(payload.backend==='mujoco-wasm'){postMessage({type:'progress',message:'MUJOCO WASM · LOADING G1'});await prepareNative(p)}
