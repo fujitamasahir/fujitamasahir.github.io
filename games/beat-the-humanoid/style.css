@@ -18,9 +18,9 @@ header{height:50px}.game-title{font-size:clamp(18px,2vw,30px)}main{height:calc(1
 .setup-left .intro{font-size:clamp(17px,1.7vw,26px);font-weight:700;margin:0 0 4px}.setup-left{padding-top:2px;overflow:hidden}.hero .portrait,.hero #heroMotion{height:112%;max-width:100%;max-height:none;inset:0;margin:auto;top:-6%;bottom:-6%}.hero{overflow:hidden;min-height:0}.setup-right .validation{margin:0;padding:3px 8px;min-height:0;font-size:13px}.setup-right .panel-heading{flex-shrink:0;height:auto;min-height:28px}.inventory .tool{gap:4px;flex-wrap:wrap}.inventory #objectCount,.inventory #pedCount{display:inline-flex;align-items:center;gap:1px}.inventory i{display:inline-block;width:clamp(23px,2.6vw,40px);height:clamp(28px,3.1vw,48px);margin:0;filter:drop-shadow(0 2px 2px #0007)}.inventory i svg{width:100%;height:100%}.pad-status{width:65px;height:48px;color:#66788b;display:grid;place-items:center}.pad-status svg{width:100%;height:100%;overflow:visible}.pad-status.connected{color:#75e7ac;filter:drop-shadow(0 0 7px #56ed9b)}.pad-status.connected .pad-body{fill:#234b3e}.pad-status.connected .pad-stop{display:none}.result-actions{justify-content:center}.result-actions #newBtn{flex:0 1 420px;justify-content:center}
 
 /* v8: shared animated title, setup instructions, and orbital character carousel. */
-.game-title{min-width:0;white-space:nowrap;letter-spacing:.065em;font-size:clamp(18px,2.3vw,34px);line-height:1.22}.game-title #titleLetters{display:inline-block}.game-title #titleLetters span{display:inline-block;transform-origin:50% 90%}.game-title.challenge-title{color:#ffc96f;letter-spacing:.025em}.game-title .wave-out span,.game-title .wave-in span{background:linear-gradient(115deg,#f4faff,#61dfff 55%,#d5a4ff);background-clip:text;-webkit-background-clip:text;color:transparent;animation-delay:calc(var(--letter)*9ms);animation-duration:260ms;animation-fill-mode:both}.game-title.challenge-title .wave-in span,.game-title.challenge-title .wave-out span{background-image:linear-gradient(115deg,#fff1c7,#ffb547 55%,#ff828e)}.game-title .wave-out span{animation-name:titleWaveOut}.game-title .wave-in span{animation-name:titleWaveIn}@keyframes titleWaveOut{0%{transform:translateY(0);opacity:1}50%{transform:translateY(-5px) rotate(-3deg);opacity:.9}100%{transform:translateY(4px);opacity:0}}@keyframes titleWaveIn{0%{transform:translateY(5px);opacity:0}55%{transform:translateY(-5px) rotate(3deg);opacity:1}100%{transform:translateY(0);opacity:1}}
+.game-title{min-width:0;white-space:nowrap;letter-spacing:.065em;font-size:clamp(18px,2.3vw,34px);line-height:1.22}.game-title #titleLetters{display:inline-block}.game-title #titleLetters .title-letter{display:inline-block;transform-origin:50% 90%}.game-title.challenge-title{color:#ffc96f;letter-spacing:.025em}.game-title .wave-out .title-letter,.game-title .wave-in .title-letter{background:linear-gradient(115deg,#f4faff,#61dfff 55%,#d5a4ff);background-clip:text;-webkit-background-clip:text;color:transparent;animation-delay:calc(var(--letter)*9ms);animation-duration:260ms;animation-fill-mode:both}.game-title.challenge-title .wave-in .title-letter,.game-title.challenge-title .wave-out .title-letter{background-image:linear-gradient(115deg,#fff1c7,#ffb547 55%,#ff828e)}.game-title .wave-out .title-letter{animation-name:titleWaveOut}.game-title .wave-in .title-letter{animation-name:titleWaveIn}@keyframes titleWaveOut{0%{transform:translateY(0);opacity:1}50%{transform:translateY(-5px) rotate(-3deg);opacity:.9}100%{transform:translateY(4px);opacity:0}}@keyframes titleWaveIn{0%{transform:translateY(5px);opacity:0}55%{transform:translateY(-5px) rotate(3deg);opacity:1}100%{transform:translateY(0);opacity:1}}
 .setup-heading{font-size:clamp(16px,1.65vw,25px);letter-spacing:-.02em;line-height:1.2;margin:2px 0 10px;font-weight:800;color:#e5edf6;flex-shrink:0}.setup-left .setup-heading{text-align:center}.maze-footer{margin-top:4px;justify-content:space-between}.maze-footer .key{font-size:12px;color:#a1b5c9}.hero{display:block;isolation:isolate;overflow:hidden}.hero-ring{position:absolute;inset:0;overflow:visible}.hero-card{position:absolute;height:112%;width:68%;transform-origin:center;cursor:pointer;will-change:transform,left,top,opacity;display:grid;place-items:center}.hero-card .character-portrait,.hero-card #heroMotion{position:absolute;inset:0;margin:auto;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;filter:drop-shadow(0 4px 9px #0005);pointer-events:none;mix-blend-mode:normal}.hero-card .character-portrait{animation:breathe 3.4s ease-in-out infinite}.hero-card.motion-playing .character-portrait{visibility:hidden}.hero-card #heroMotion{top:0;bottom:0}.hero-arrow{position:absolute;z-index:120;top:48%;transform:translateY(-50%);width:clamp(34px,4vw,55px);border:none;background:none;padding:0;cursor:pointer;filter:drop-shadow(0 2px 5px #0009)}.hero-arrow.left{left:0}.hero-arrow.right{right:0}.hero-arrow svg{width:100%;height:auto}.hero-arrow:hover{filter:drop-shadow(0 0 6px #9cdfff)}#portraitStatus{position:absolute;z-index:130;bottom:0;left:0;right:0;text-align:center;color:#ffbdbd}.live-head{justify-content:flex-end;margin:0 0 5px}
-@media(prefers-reduced-motion:reduce){.game-title .wave-out span,.game-title .wave-in span{animation-duration:1ms;animation-delay:0ms}.hero-card .character-portrait{animation:none}}
+@media(prefers-reduced-motion:reduce){.game-title .wave-out .title-letter,.game-title .wave-in .title-letter{animation-duration:1ms;animation-delay:0ms}.hero-card .character-portrait{animation:none}}
 
 /* v9: balanced setup, synchronized character captions, stationary live counters. */
 header{justify-content:center}.game-title{position:absolute;left:50%;transform:translateX(-50%);text-align:center}.pad-status{position:absolute;right:18px;top:50%;transform:translateY(-50%)}
@@ -404,3 +404,41 @@ body:has(#liveScreen.active) .browser-banner,body:has(#liveScreen.active) #padSt
 .party-fixed-robot :is(#heroRing, #strategyGroup) { pointer-events: none; }
 .browser-banner #partyLink { white-space: nowrap; }
 #partyStatus:empty { display: none; }
+
+/* Keep the legend next to the board, above navigation and maze metadata. */
+header .game-title { color: #ffc96f; }
+.game-title .title-word { display: inline-block; }
+.game-title .wave-out .title-letter, .game-title .wave-in .title-letter {
+  background-image: linear-gradient(115deg, #fff1c7, #ffb547 55%, #ff828e);
+}
+#setupScreen .carousel {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  justify-items: center;
+  gap: 2px;
+}
+.carousel #editorCanvas { grid-area: 1 / 1; }
+.carousel #nextMaze { right: 0; }
+.carousel .maze-legend {
+  grid-area: 2 / 1;
+  justify-content: center;
+  font-size: 12px;
+  color: #a1b5c9;
+}
+.setup-right .maze-footer:not(:has(#mazeType:not(:empty), #validation:not([hidden]))) {
+  display: none;
+}
+.party-fixed-maze .maze-footer:has(#validation[hidden]) { display: none; }
+.party-match :is(#saveLocalScore, #shareChallenge, #baselineBtn),
+.party-match .quick-result-actions { display: none !important; }
+@media (max-width: 800px) {
+  #setupScreen .carousel {
+    grid-template: auto auto auto / repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+  .carousel #editorCanvas { grid-area: 1 / 1 / 2 / -1; }
+  .carousel .maze-legend { grid-area: 2 / 1 / 3 / -1; }
+  .carousel #prevMaze { grid-area: 3 / 1; }
+  .carousel #nextMaze { grid-area: 3 / 2; }
+  .party-fixed-maze .carousel .trigger { display: none; }
+}

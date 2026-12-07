@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Party Challenge · Beat the Humanoid</title>
-<link rel="stylesheet" href="./party.css?v=2">
+<link rel="stylesheet" href="./party.css?v=3">
 </head>
 <body>
 <main>
-<a href="../">← Beat the Humanoid</a>
-<h1>Party Challenge</h1>
+<header id="pageHeading"><a href="../">← Beat the Humanoid</a>
+<h1>Party Challenge</h1></header>
 <p id="status" role="status"></p>
 <section id="host" hidden>
   <button id="login" type="button">Sign in as host</button>
@@ -19,19 +19,27 @@
     <label>Difficulty <select id="difficulty"><option value="player">Player chooses</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
     <button>Create lobby</button>
   </form>
-  <section id="controls" hidden>
-    <h2>Invite players</h2>
+  <section id="waiting" aria-label="Party lobby" hidden>
     <canvas id="qr" aria-label="QR code for joining this party" role="img" hidden></canvas>
-    <a id="invite">Open join link</a>
-    <button id="copy">Copy join link</button>
-    <button id="start">Start challenge</button>
-    <button id="end">End challenge</button>
-    <a href="./">New lobby</a>
+    <ul id="players" role="list" aria-label="Joined players"></ul>
+    <div class="lobby-actions">
+      <button id="invite" class="secondary" type="button">Open join link <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></button>
+      <button id="copy" class="secondary" type="button">Copy join link</button>
+      <button id="resetLobby" class="secondary" type="button">Reset</button>
+    </div>
+    <button id="start" type="button">Start Challenge</button>
   </section>
   <section id="ranking" hidden>
-    <h2>Live ranking</h2>
-    <p id="count"></p>
+    <div class="ranking-heading">
+      <div><h2>Live Ranking</h2><p id="count"></p></div>
+      <button id="end" type="button">End Challenge</button>
+    </div>
     <ol id="scores" role="list"></ol>
+  </section>
+  <section id="celebration" hidden>
+    <h2 id="congratulations"></h2>
+    <button id="resetFinal" class="secondary" type="button">Reset</button>
+    <div id="partyConfetti" aria-hidden="true"></div>
   </section>
 </section>
 <section id="player" hidden>
@@ -42,6 +50,6 @@
   <a id="play" hidden>Play the challenge</a>
 </section>
 </main>
-<script type="module" src="./lobby.js?v=3"></script>
+<script type="module" src="./lobby.js?v=4"></script>
 </body>
 </html>

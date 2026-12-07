@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BEAT THE HUMANOID</title>
-<link rel="stylesheet" href="./style.css?v=20">
+<link rel="stylesheet" href="./style.css?v=21">
 </head>
 <body class="booting">
 <div id="bootLoading" class="boot-loading" role="status" aria-live="polite"><div class="boot-loading-content"><span class="boot-spinner" aria-hidden="true"></span><div class="boot-title">BEAT THE HUMANOID</div><div id="bootLoadingText">NOW LOADING...</div><button id="bootRetry" type="button" hidden>RETRY</button></div></div>
@@ -28,7 +28,7 @@
   </div>
   <div class="setup-right">
     <h2 class="setup-heading">1. Build your challenge</h2>
-    <p class="mobile-help">Tap a box or person. Tap the maze.</p><div class="inventory"><button id="objectTool" class="tool"><kbd class="x">X</kbd><span>BOX</span><span id="objectCount"></span></button><button id="pedTool" class="tool"><kbd class="y">Y</kbd><span>MOVING PERSON</span><span id="pedCount"></span></button></div><div class="carousel"><button id="prevMaze" class="trigger" aria-label="Previous maze"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M15 3H29V15H41V29H29V41H15V29H3V15H15Z" fill="#253a50" stroke="#a8bed4" stroke-width="1.5"/><path d="M5 22L15 13V31Z" fill="#eaf9ff"/></svg><span>‹</span></button><canvas id="editorCanvas" width="900" height="760"></canvas><button id="nextMaze" class="trigger" aria-label="Next maze"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M15 3H29V15H41V29H29V41H15V29H3V15H15Z" fill="#253a50" stroke="#a8bed4" stroke-width="1.5"/><path d="M39 22L29 13V31Z" fill="#eaf9ff"/></svg><span>›</span></button></div><div id="mazeIdentity" class="maze-name"></div><div id="mazeStrip" class="maze-strip" aria-label="Choose from 36 mazes"></div><div class="panel-heading maze-footer"><div class="maze-type-wrap"><span id="mazeType" class="maze-type"></span><div id="validation" class="validation" role="status" hidden></div></div><span class="key"><i></i> G1 START <i class="gold"></i> GOAL</span></div>
+    <p class="mobile-help">Tap a box or person. Tap the maze.</p><div class="inventory"><button id="objectTool" class="tool"><kbd class="x">X</kbd><span>BOX</span><span id="objectCount"></span></button><button id="pedTool" class="tool"><kbd class="y">Y</kbd><span>MOVING PERSON</span><span id="pedCount"></span></button></div><div class="carousel"><button id="prevMaze" class="trigger" aria-label="Previous maze"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M15 3H29V15H41V29H29V41H15V29H3V15H15Z" fill="#253a50" stroke="#a8bed4" stroke-width="1.5"/><path d="M5 22L15 13V31Z" fill="#eaf9ff"/></svg><span>‹</span></button><canvas id="editorCanvas" width="900" height="760"></canvas><button id="nextMaze" class="trigger" aria-label="Next maze"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M15 3H29V15H41V29H29V41H15V29H3V15H15Z" fill="#253a50" stroke="#a8bed4" stroke-width="1.5"/><path d="M39 22L29 13V31Z" fill="#eaf9ff"/></svg><span>›</span></button><span class="key maze-legend"><i></i> START <i class="gold"></i> GOAL</span></div><div id="mazeIdentity" class="maze-name"></div><div id="mazeStrip" class="maze-strip" aria-label="Choose from 36 mazes"></div><div class="panel-heading maze-footer"><div class="maze-type-wrap"><span id="mazeType" class="maze-type"></span><div id="validation" class="validation" role="status" hidden></div></div></div>
     
   </div>
   <div class="setup-actions"><button id="experimentReviewBtn" type="button" class="secondary-btn h2-review-link"><kbd class="b">B</kbd> EXPERIMENT REVIEW</button><button id="startBtn" class="start-btn"><kbd class="a">A</kbd> START CHALLENGE</button><label class="toggle view-toggle"><input id="render3d" type="checkbox" checked> 3D VIEW</label></div>
@@ -58,5 +58,5 @@
 <div id="localScoreModal" class="settings-modal tutorial-modal" hidden><div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="localScoreTitle"><h2 id="localScoreTitle"></h2><p id="localScoreNote"></p><ol id="localScoreList" class="local-score-list"></ol><form id="localScoreForm" hidden><label for="localScoreName">Nickname</label><input id="localScoreName" maxlength="24" placeholder="Player" autocomplete="off"><button type="submit" class="start-btn">Save score</button></form><button id="localScoreClose" type="button" class="secondary-btn">Close</button></div></div>
 <canvas id="confetti" hidden aria-hidden="true"></canvas><div id="toast" role="status"></div>
 <script src="./g1-view.js?v=10"></script><script src="./browser-client.js?v=14"></script><script src="./portrait-view.js?v=7"></script><script src="./quick-play.js?v=6"></script>
-<script src="./game.js?v=18"></script>
+<script src="./game.js?v=19"></script>
 </body></html>

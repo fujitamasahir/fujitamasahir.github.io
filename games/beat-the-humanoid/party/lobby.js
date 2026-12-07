@@ -19,9 +19,7 @@ async function act(action) {
   }
 }
 
-function showScores(scores) {
-  const players = Object.values(scores || {}).sort((a, b) =>
-    (b.score ?? 0) - (a.score ?? 0) || a.name.localeCompare(b.name));
+function showScores(players) {
   $('count').textContent = players.length + (players.length === 1 ? ' player' : ' players');
   let place = 0;
   $('scores').replaceChildren(...players.map((player, index) => {
@@ -44,6 +42,56 @@ function showScores(scores) {
   }));
 }
 
+function showPlayers(players) {
+  $('players').replaceChildren(...players.map(player => {
+    const badge = document.createElement('li');
+    badge.textContent = player.name;
+    return badge;
+  }));
+}
+
+function showWinners(players) {
+  const best = players[0]?.score ?? 0;
+  const names = players.filter(player => (player.score ?? 0) === best).map(player => player.name);
+  const headline = $('congratulations');
+  const message = names.length ? names.join(', ') + ' — Congratulations!' : 'Challenge complete!';
+  if (headline.getAttribute('aria-label') === message) return;
+  headline.setAttribute('aria-label', message);
+  let index = 0;
+  headline.replaceChildren(...message.split(' ').flatMap((word, wordIndex) => {
+    const group = document.createElement('span');
+    group.className = 'winner-word';
+    group.setAttribute('aria-hidden', 'true');
+    group.append(...Array.from(word, ch => {
+      const letter = document.createElement('span');
+      letter.textContent = ch;
+      letter.style.setProperty('--wave-delay', (index++ % 24) * 45 + 'ms');
+      return letter;
+    }));
+    return wordIndex ? [' ', group] : [group];
+  }));
+}
+
+function launchConfetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const container = $('partyConfetti');
+  const colors = ['#ffca63', '#73e6fd', '#a78bfa', '#6ee7b7', '#ff7189', '#fff'];
+  container.replaceChildren(...Array.from({ length: 84 }, (_, index) => {
+    const piece = document.createElement('i');
+    const left = index % 2 === 0;
+    const direction = left ? 1 : -1;
+    piece.style.setProperty('--origin', left ? '6vw' : '94vw');
+    piece.style.setProperty('--launch', direction * (10 + Math.random() * 35) + 'vw');
+    piece.style.setProperty('--land', direction * (25 + Math.random() * 60) + 'vw');
+    piece.style.setProperty('--height', -(25 + Math.random() * 55) + 'vh');
+    piece.style.setProperty('--spin', direction * (280 + Math.random() * 520) + 'deg');
+    piece.style.setProperty('--delay', Math.random() * 300 + 'ms');
+    piece.style.backgroundColor = colors[index % colors.length];
+    return piece;
+  }));
+  setTimeout(() => container.replaceChildren(), 3400);
+}
+
 async function openHostRoom(code, user) {
   const { get, watch, roomRef, runTransaction } = firebase;
   const metaRef = roomRef(code, 'meta');
@@ -52,36 +100,56 @@ async function openHostRoom(code, user) {
   const invite = new URL(location.pathname, location.origin);
   invite.searchParams.set('join', code);
   $('create').hidden = true;
-  $('controls').hidden = $('ranking').hidden = false;
-  $('invite').href = invite.href;
+  $('invite').onclick = () => window.open(invite.href, '_blank', 'noopener,noreferrer');
   $('copy').onclick = () => act(async () => {
     await navigator.clipboard.writeText(invite.href);
     $('copy').textContent = 'Copied';
   });
+  $('resetLobby').onclick = $('resetFinal').onclick = () => location.assign(location.pathname);
+
+  let phase = meta.phase;
+  let celebrated = false;
+  let players = null;
+  function render() {
+    document.body.dataset.hostPhase = phase;
+    $('waiting').hidden = phase !== 'lobby';
+    $('ranking').hidden = phase !== 'playing';
+    $('celebration').hidden = phase !== 'ended';
+    if (players === null) return;
+    if (phase === 'lobby') showPlayers(players);
+    if (phase === 'playing') showScores(players);
+    if (phase !== 'ended') return;
+    showWinners(players);
+    if (!celebrated && players.length) launchConfetti();
+    celebrated = true;
+  }
 
   const transition = (from, to) => act(async () => {
     const result = await runTransaction(metaRef, value =>
-      value?.phase === from ? { ...value, phase: to } : undefined);
+      value?.phase === from ? { ...value, phase: to } : undefined, { applyLocally: false });
     if (!result.committed) throw Error('The lobby has already changed state.');
   });
   $('start').onclick = () => transition('lobby', 'playing');
   $('end').onclick = () => transition('playing', 'ended');
+  status('');
+  render();
   watch(metaRef, snapshot => {
-    const phase = snapshot.val()?.phase;
-    $('start').disabled = phase !== 'lobby';
-    $('end').disabled = phase !== 'playing';
-    status({ lobby: 'Lobby open. Share the QR code to invite players.',
-      playing: 'Challenge in progress. New entries are closed.',
-      ended: 'Challenge ended. Final scores are below.' }[phase] || 'Lobby unavailable.');
+    phase = snapshot.val()?.phase ?? 'unavailable';
+    status(phase === 'unavailable' ? 'Lobby unavailable.' : '');
+    render();
   }, error => status(error.message));
-  watch(roomRef(code, 'players'), snapshot => showScores(snapshot.val()), error => status(error.message));
+  watch(roomRef(code, 'players'), snapshot => {
+    players = Object.values(snapshot.val() || {}).sort((a, b) =>
+      (b.score ?? 0) - (a.score ?? 0) || a.name.localeCompare(b.name));
+    render();
+  }, error => status(error.message));
 
   try {
     const { default: QRCode } = await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm');
     await QRCode.toCanvas($('qr'), invite.href, { width: 256, margin: 4 });
     $('qr').hidden = false;
   } catch {
-    $('invite').textContent = 'Open join link (QR unavailable)';
+    if (phase === 'lobby') status('QR code unavailable. Use the join link.');
   }
 }
 

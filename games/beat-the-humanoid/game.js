@@ -410,8 +410,41 @@ async function initializeGame(){
  }
 }
 // Shared header: each letter follows a short staggered wave as the phrase swaps.
-function setTitle(){ $('titleLetters').textContent='BEAT THE HUMANOID';$('gameTitle').classList.remove('challenge-title'); }
+let titleIndex = 0;
+const titleMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function setTitle() {
+ const text = titleIndex ? 'Stop the robot in ' + (rules()?.step_limit ?? 80) + ' steps!' : 'BEAT THE HUMANOID';
+ const letters = $('titleLetters');
+ $('gameTitle').classList.toggle('challenge-title', titleIndex === 1);
+ let index = 0;
+ letters.replaceChildren(...text.split(' ').flatMap((word, wordIndex) => {
+  const group = document.createElement('span');
+  group.className = 'title-word';
+  group.append(...Array.from(word, ch => {
+   const letter = document.createElement('span');
+   letter.className = 'title-letter';
+   letter.textContent = ch;
+   letter.style.setProperty('--letter', index++);
+   return letter;
+  }));
+  return wordIndex ? [' ', group] : [group];
+ }));
+}
 setTitle();
+setInterval(() => {
+ const letters = $('titleLetters');
+ if (titleMotion.matches) {
+  titleIndex = 1 - titleIndex;
+  setTitle();
+  return;
+ }
+ letters.className = 'wave-out';
+ setTimeout(() => {
+  titleIndex = 1 - titleIndex;
+  setTitle();
+  letters.className = 'wave-in';
+ }, 480);
+}, 3000);
 // Prepare clips sequentially. The stills and animations are cached locally.
 
 
