@@ -42,7 +42,7 @@
             },
             "score": {
               ".write": "auth != null && auth.uid === $uid && root.child('parties').child($code).child('meta').child('phase').val() === 'playing' && data.parent().child('name').exists() && newData.exists()",
-              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && (!data.exists() || newData.val() >= data.val()) && ((root.child('parties').child($code).child('meta').child('difficulty').val() === 'easy' && newData.val() <= 80) || (root.child('parties').child($code).child('meta').child('difficulty').val() === 'medium' && newData.val() <= 120) || ((root.child('parties').child($code).child('meta').child('difficulty').val() === 'hard' || root.child('parties').child($code).child('meta').child('difficulty').val() === 'player') && newData.val() <= 160))"
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && (!data.exists() || newData.val() >= data.val()) && ((root.child('parties').child($code).child('meta').child('difficulty').val() === 'easy' && newData.val() <= 33310) || (root.child('parties').child($code).child('meta').child('difficulty').val() === 'medium' && newData.val() <= 73960) || ((root.child('parties').child($code).child('meta').child('difficulty').val() === 'hard' || root.child('parties').child($code).child('meta').child('difficulty').val() === 'player') && newData.val() <= 130610))"
             },
             "$other": {
               ".validate": false

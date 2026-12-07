@@ -21,7 +21,7 @@ async function initializeParty() {
  link.href = lobby.href;
  link.textContent = 'Return to party lobby';
  try {
-  const { connect } = await import('./party/game-session.js?v=3');
+  const { connect } = await import('./party/game-session.js?v=4');
   const session = await connect(partyCode);
   const config = session.config;
   const index = config.maze_id === null ? mazeIndex : catalog.findIndex(maze => maze.id === config.maze_id);
@@ -57,7 +57,7 @@ async function submitPartyResult(result) {
  try {
   const best = await partySession.submit(result);
   if (request === partyScoreRequest) {
-   output.textContent = best > Number(result.game_score ?? result.elapsed_steps) ? 'Party best: ' + best + ' pt' : '';
+   output.textContent = best > partySession.score(result).total ? 'Party best: ' + best + ' pt' : '';
   }
  } catch (error) {
   if (request === partyScoreRequest) output.textContent = error.message;
@@ -138,7 +138,7 @@ async function startChallenge(cfg=null){if(starting||editing||settingsOpen||quic
   if (!partySession || !partyPlaying) throw Error('Return to the party lobby to check the challenge status.');
   await partySession.assertPlaying();
  }
- const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
+ const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm',party:!!partySession};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
 $('startBtn').onclick=()=>startChallenge().catch(e=>toast(e.message));function connectWS(){browserGame.play(s=>{liveState=s;if(!skipping||s.status==='finished')drawLive(s);if(s.status==='finished'&&$('liveScreen').classList.contains('active')){lastResult=s.result;showResult(s.result,s)}},e=>{$('liveStatus').textContent=e.message;toast(e.message);console.error('Game engine:',e);screen('setupScreen');skipping=false})}
 async function skipChallenge(){
  if(skipping||pauseBusy||liveState?.status!=='running'||!$('liveScreen').classList.contains('active'))return;
@@ -227,7 +227,9 @@ function drawLive(s){
  if($('routeHint').checked&&!$('memoryCanvas').closest('.map-card').classList.contains('hidden-live-memory')){const canvas=$('memoryCanvas'),route=quickPlay.estimatedRoute(m,s),ctx=canvas.getContext('2d'),d=dimensions(canvas,m);if(route.length>1){ctx.save();ctx.strokeStyle='#ffd77b';ctx.lineWidth=Math.max(2,d.scale*.13);ctx.setLineDash([d.scale*.25,d.scale*.22]);ctx.beginPath();route.forEach(([x,y],i)=>{const X=d.x+(x+.5)*d.scale,Y=d.y+(m.height-y-.5)*d.scale;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke();ctx.restore()}}
  $('liveStatus').textContent=s.status==='pausing'?'Stopping at the next completed step…':s.status==='resuming'?'Resuming simulation…':'';
  const hits=s.contact_events||[];const last=hits[hits.length-1];
- $('liveContact').hidden=!last;if(last)$('liveContact').textContent='Collision! You win!'
+ $('liveContact').hidden=!last;if(last)$('liveContact').textContent=partySession
+  ? 'Contact ×' + hits.length + ' · +' + 5 * hits.length * (hits.length + 1) + ' pt'
+  : 'Collision! You win!'
 }
 function contactMessage(event){
  const labels={g1_pedestrian_contact_pairs:event.backend==='mujoco-wasm'?'PEDESTRIAN COLLISION':'PEDESTRIAN GRID CONTACT',g1_wall_contact_pairs:'WALL COLLISION',g1_persistent_obstacle_contact_pairs:'OBJECT COLLISION',g1_unwanted_floor_contact_pairs:'UNWANTED FLOOR CONTACT',g1_self_contact_pairs:'SELF COLLISION'};
@@ -248,10 +250,17 @@ function showResult(r,finalState){
  const m=catalog.find(x=>x.id===r.maze_id)||current();drawMemory($('finalMemoryCanvas'),m,finalState);
  quickPlay.score(r,mazeIndex,catalog.length);
  if (partySession) {
-  caption.hidden = !hit;
-  if (hit) caption.textContent = 'Collision at step ' + hit.step;
-  $('scoreHeadline').textContent = (r.game_score ?? r.elapsed_steps) + ' pt';
-  void submitPartyResult(r);
+  try {
+   const points = partySession.score(r);
+   caption.classList.remove('contact-alert', 'result-contact-alert');
+   caption.textContent = points.steps + ' steps · +' + points.penalty + ' contact (' + points.contacts +
+    ') · +' + points.observations + ' observations';
+   $('scoreHeadline').textContent = points.total + ' pt';
+   void submitPartyResult(r);
+  } catch (error) {
+   caption.hidden = true;
+   $('scoreHeadline').textContent = error.message;
+  }
  }
  showResultReaction(r.strategy,human,true);
 }

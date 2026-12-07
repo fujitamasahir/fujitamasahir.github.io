@@ -1,3 +1,5 @@
+import { partyScore } from './scoring.js';
+
 export async function connect(code) {
   const fb = await import('./firebase.js');
   if (!fb.validRoom(code)) throw Error('Invalid party link.');
@@ -22,11 +24,9 @@ export async function connect(code) {
     async assertPlaying() {
       if ((await fb.get(metaRef)).val()?.phase !== 'playing') throw Error('This party is no longer in play.');
     },
+    score: partyScore,
     async submit(result) {
-      const score = Number(result.game_score ?? result.elapsed_steps);
-      if (!Number.isInteger(score) || score < 0 || score > Number(result.step_limit)) {
-        throw Error('The game returned an invalid score.');
-      }
+      const score = partyScore(result).total;
       const scoreRef = fb.roomRef(code, 'players/' + user.uid + '/score');
       try {
         const saved = await fb.runTransaction(scoreRef, previous => Math.max(previous ?? 0, score));
