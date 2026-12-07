@@ -356,3 +356,9 @@ body:has(#liveScreen.active) .browser-banner,body:has(#liveScreen.active) #padSt
  #liveScreen .live-actions button,#liveScreen .pause-tools button{font-size:14px}
  #liveScreen .live-counters .count-label{font-size:15px}
 }
+
+/* Keep optional menu items hidden and make undo accessible. */
+.quick-hub-buttons button[hidden]{display:none!important}
+#liveScreen #undoPause{border-color:#71859a;color:#dcebf7}
+#liveScreen #undoPause:disabled{opacity:.35;cursor:default}
+@media(max-width:800px){#liveScreen .pause-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px;padding:4px}#liveScreen .pause-tools[hidden]{display:none!important}#liveScreen .pause-tools button{min-width:0;flex-wrap:wrap;font-size:12px;gap:3px;padding:6px 3px}}
