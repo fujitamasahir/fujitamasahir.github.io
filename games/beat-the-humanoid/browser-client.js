@@ -93,7 +93,7 @@ window.browserGame=(()=>{
      episode={frames,result:data.result};running=false;phase='finished';status(label()+' · READY');
      onFrame({...lastFrame,status:'finished',result:data.result});return;
     }
-    if(phase==='running'&&!skip)await wait(130);
+    if(phase==='running'&&!skip)await wait([130,400,650].includes(Number(document.getElementById('playSpeed')?.value))?Number(document.getElementById('playSpeed').value):400);
    }
   }catch(e){running=false;phase='idle';try{await calculate({task:'abort'})}catch(_){}status(label()+' · ERROR: '+e.message);onError(e)}
  }
