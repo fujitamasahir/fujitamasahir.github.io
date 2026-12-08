@@ -179,13 +179,75 @@ $('editorCanvas').addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&t
 $('editorCanvas').addEventListener('pointercancel',()=>{touchStart=null});
 $('editorCanvas').addEventListener('contextmenu',e=>e.preventDefault());$('prevMaze').onclick=()=>cycleMaze(-1);$('nextMaze').onclick=()=>cycleMaze(1);$('objectTool').onclick=()=>setTool('object');$('pedTool').onclick=()=>setTool('ped');document.querySelectorAll('.strategy').forEach(b=>b.onclick=()=>selectHero(b.dataset.strategy));
 function screen(name){quickPlay.setMusicMode(name==='liveScreen'?'play':'menu');if(matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>window.scrollTo(0,0));g1View.hide();stopResultEffects();$('settingsBtn').hidden=name!=='setupScreen';document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(name).classList.add('active');if(name==='setupScreen'){positionHeroRing(heroAngle);playHeroMotion(strategy)}else {++heroSpin;heroTarget=HERO_NAMES.indexOf(strategy);positionHeroRing(heroTarget);stopHeroMotion()}}
-async function startChallenge(cfg=null){if(starting||editing||settingsOpen||quickPlay.baselineBusy()||!$('tutorialModal').hidden||!$('localScoreModal').hidden||$('startBtn').disabled)return;starting=true;try{
- if (partyCode !== null) {
-  if (!partySession || !partyPlaying) throw Error('Return to the party lobby to check the challenge status.');
-  await partySession.assertPlaying();
+async function playLoadingPose(name) {
+ const loading = $('challengeLoadingScreen');
+ const still = $('challengeLoadingStill');
+ const canvas = $('challengeLoadingMotion');
+ const portrait = portraitView.still(name);
+ if (portrait) still.src = portrait;
+ else still.removeAttribute('src');
+ still.hidden = !portrait;
+ canvas.hidden = true;
+ const token = motionToken;
+ if (matchMedia('(prefers-reduced-motion: reduce)').matches || !await portraitView.load()) return;
+ if (token !== motionToken || !loading.classList.contains('active')) return;
+ let next = 0, index = 0;
+ function tick(now) {
+  if (token !== motionToken || !loading.classList.contains('active')) return;
+  if (now >= next) {
+   if (!portraitView.draw(name, index, canvas)) return;
+   canvas.hidden = false;
+   still.hidden = true;
+   index = (index + 1) % 60;
+   next = now + 50;
+  }
+  requestAnimationFrame(tick);
  }
- const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);replayEdits=[];recordReplayEdit("Initial layout",{step:0,objects:payload.objects,pedestrians:payload.pedestrians});latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
-$('startBtn').onclick=()=>startChallenge().catch(e=>toast(e.message));function connectWS(){browserGame.play(s=>{liveState=s;if(!skipping||s.status==='finished')drawLive(s);if(s.status==='finished'&&$('liveScreen').classList.contains('active')){lastResult=s.result;showResult(s.result,s)}},e=>{$('liveStatus').textContent=e.message;toast(e.message);console.error('Game engine:',e);screen('setupScreen');skipping=false})}
+ requestAnimationFrame(tick);
+}
+async function startChallenge(cfg=null) {
+ if(starting||editing||settingsOpen||quickPlay.baselineBusy()||!$('tutorialModal').hidden||!$('localScoreModal').hidden||$('startBtn').disabled)return;
+ starting = true;
+ try {
+  const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};
+  screen('challengeLoadingScreen');
+  void playLoadingPose(payload.strategy);
+  if (partyCode !== null) {
+   if (!partySession || !partyPlaying) throw Error('Return to the party lobby to check the challenge status.');
+   await partySession.assertPlaying();
+  }
+  const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});
+  if(!v.ok)throw Error(v.error);
+  lastConfig=payload;quickPlay.start(payload);replayEdits=[];recordReplayEdit("Initial layout",{step:0,objects:payload.objects,pedestrians:payload.pedestrians});latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';
+  connectWS();
+ } catch (error) {
+  screen('setupScreen');
+  throw error;
+ } finally {
+  starting = false;
+ }
+}
+$('startBtn').onclick=()=>startChallenge().catch(e=>toast(e.message));
+function connectWS() {
+ browserGame.play(s => {
+  if ($('challengeLoadingScreen').classList.contains('active')) {
+   if (!s.position && s.status !== 'finished') return;
+   screen('liveScreen');
+  }
+  liveState = s;
+  if (!skipping || s.status === 'finished') drawLive(s);
+  if (s.status === 'finished' && $('liveScreen').classList.contains('active')) {
+   lastResult = s.result;
+   showResult(s.result, s);
+  }
+ }, e => {
+  $('liveStatus').textContent = e.message;
+  toast(e.message);
+  console.error('Game engine:', e);
+  screen('setupScreen');
+  skipping = false;
+ });
+}
 async function skipChallenge(){
  if(skipping||pauseBusy||liveState?.status!=='running'||!$('liveScreen').classList.contains('active'))return;
  skipping=true;$('skipBtn').disabled=true;$('skipBtn').textContent='FINISHING CHALLENGE…';

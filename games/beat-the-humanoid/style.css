@@ -523,3 +523,26 @@ header .game-title { color: #ffc96f; }
     grid-template-rows: minmax(0, 1fr);
   }
 }
+
+#challengeLoadingScreen {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: .65rem;
+  min-height: min(70dvh, 30rem);
+}
+.challenge-loading-portrait {
+  width: min(70vw, 19rem, 46dvh);
+  aspect-ratio: 3 / 4;
+}
+.challenge-loading-portrait :is(img, canvas) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.challenge-loading-portrait [hidden] { display: none; }
+#challengeLoadingTitle {
+  margin: 0;
+  color: var(--cyan);
+  font-size: clamp(1.3rem, 4vw, 2rem);
+}
