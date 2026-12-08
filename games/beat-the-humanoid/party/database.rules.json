@@ -52,6 +52,32 @@
           ".read": "auth != null && $code.matches(/^[a-f0-9]{32}$/) && root.child('parties').child($code).child('meta').child('owner').val() === auth.uid"
         }
       }
+    },
+    "soloScores": {
+      "$maze": {
+        "$robot": {
+          "$difficulty": {
+            ".indexOn": [
+              "score"
+            ],
+            ".read": "auth != null && query.orderByChild === 'score' && query.limitToLast === 10",
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && $maze.matches(/^[a-f0-9]{2,200}$/) && ($robot === 'periodic' || $robot === 'age' || $robot === 'uncertainty')",
+              ".validate": "newData.hasChildren(['name','score'])",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length <= 24 && newData.val().matches(/.*[^ ].*/)"
+              },
+              "score": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && (!data.exists() || newData.val() >= data.val()) && (($difficulty === 'easy' && newData.val() <= 33310) || ($difficulty === 'medium' && newData.val() <= 73960) || ($difficulty === 'hard' && newData.val() <= 130610))"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Party Challenge · Beat the Humanoid</title>
-<link rel="stylesheet" href="./party.css?v=6">
+<link rel="stylesheet" href="./party.css?v=7">
+<link rel="stylesheet" href="./ranking.css">
 </head>
 <body>
 <main>
@@ -35,7 +36,7 @@
       <div><h2 id="rankingTitle">Live Ranking</h2><p id="count"></p></div>
       <div class="ranking-actions"><time id="elapsed" aria-label="Elapsed time">00:00</time><button id="end" type="button">End Challenge</button></div>
     </div>
-    <ol id="scores" role="list"></ol>
+    <ol id="scores" class="ranking-scores" role="list"></ol>
   </section>
   <section id="celebration" hidden>
     <h2 id="congratulations"></h2>
@@ -62,6 +63,6 @@
   <a id="play" hidden>Play the challenge</a>
 </section>
 </main>
-<script type="module" src="./lobby.js?v=6"></script>
+<script type="module" src="./lobby.js?v=7"></script>
 </body>
 </html>

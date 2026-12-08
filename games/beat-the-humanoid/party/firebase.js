@@ -4,7 +4,7 @@ import {
   signInWithPopup, GoogleAuthProvider
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
 import {
-  getDatabase, ref, get, onValue, set, runTransaction
+  getDatabase, ref, child, get, onValue, set, runTransaction, query, orderByChild, limitToLast
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -40,3 +40,23 @@ export function roomRef(code, child = '') {
 }
 
 export { get, onValue, set, runTransaction };
+
+function soloRef({ maze_id, strategy, difficulty }) {
+  const key = Array.from(new TextEncoder().encode(maze_id), byte => byte.toString(16).padStart(2, '0')).join('');
+  return ref(db, 'soloScores/' + key + '/' + strategy + '/' + difficulty);
+}
+
+export async function readSoloScores(config) {
+  await signInPlayer();
+  const snapshot = await get(query(soloRef(config), orderByChild('score'), limitToLast(10)));
+  const scores = [];
+  snapshot.forEach(child => { scores.push(child.val()); });
+  return scores.reverse();
+}
+
+export async function saveSoloScore(config, name, score) {
+  const user = await signInPlayer();
+  const saved = await runTransaction(child(soloRef(config), user.uid), previous =>
+    previous && previous.score >= score ? previous : { name, score }, { applyLocally: false });
+  if (!saved.committed) throw Error('Score was not saved.');
+}

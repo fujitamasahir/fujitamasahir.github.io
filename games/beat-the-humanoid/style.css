@@ -443,5 +443,9 @@ header .game-title { color: #ffc96f; }
   .party-fixed-maze .carousel .trigger { display: none; }
 }
 
-.party-match #resultScreen :is(#resultSummary, #resultProgress) { display: none; }
-.party-match #resultScreen #scoreHeadline { font-size: clamp(1.65rem, 4vw, 3rem); }
+#resultScreen :is(#resultSummary, #resultProgress, #friendResult) { display: none; }
+#resultScreen #scoreHeadline { font-size: clamp(1.65rem, 4vw, 3rem); }
+
+#resultScreen :is(#nextStage, #shareChallenge, #baselineBtn) { display: none; }
+#localScoreList { margin: 1rem 0; }
+#localScoreModal .settings-dialog { max-height: 92dvh; overflow: auto; }

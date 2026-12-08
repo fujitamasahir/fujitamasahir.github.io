@@ -1,3 +1,5 @@
+import { renderRanking } from './leaderboard.js';
+
 const $ = id => document.getElementById(id);
 const status = message => { $('status').textContent = message; };
 const query = new URLSearchParams(location.search);
@@ -21,25 +23,7 @@ async function act(action) {
 
 function showScores(players) {
   $('count').textContent = players.length + (players.length === 1 ? ' player' : ' players');
-  let place = 0;
-  $('scores').replaceChildren(...players.map((player, index) => {
-    const points = player.score ?? 0;
-    if (index === 0 || points !== (players[index - 1].score ?? 0)) place = index + 1;
-
-    const item = document.createElement('li');
-    const rank = document.createElement('span');
-    rank.className = 'rank-place';
-    rank.setAttribute('aria-label', 'Rank ' + place);
-    rank.textContent = place;
-    const name = document.createElement('span');
-    name.className = 'rank-name';
-    name.textContent = player.name;
-    const score = document.createElement('span');
-    score.className = 'rank-score';
-    score.textContent = points + ' pt';
-    item.append(rank, name, score);
-    return item;
-  }));
+  renderRanking($('scores'), players);
 }
 
 function showPlayers(players) {

@@ -89,14 +89,6 @@ window.browserGame=(()=>{
     if(data.walkWarning)document.getElementById('backendNote').title='Standing-pose fallback: '+data.walkWarning;
     for(const frame of data.frames){
      frames.push(frame);lastFrame=frame;
-     const hits=frame.contact_events||[];
-     const collision=hits.length>0||Object.values(frame.contacts||{}).some(v=>Number(v)>0);
-     if(collision&&!episodeRequest.party){
-      const limit=episodeRequest.rules.step_limit;
-      const result={...data.result,winner:'HUMAN WINS',success:false,collision_ended:true,elapsed_steps:frame.step,game_score:limit,step_limit:limit,maze_id:episodeRequest.maze_id,strategy:episodeRequest.strategy,difficulty:episodeRequest.difficulty,backend,observation_count:frame.observations||0,max_observations:episodeRequest.rules.max_observations,contact_events:hits,actual_unwanted_contacts:Math.max(1,Number(data.result?.actual_unwanted_contacts)||hits.reduce((n,e)=>n+Object.values(e.contacts||{}).reduce((a,v)=>a+(Number(v)||0),0),0))};
-      if(!data.result)await calculate({task:'abort'});
-      episode={frames,result};running=false;phase='finished';status(label()+' · READY');onFrame({...frame,status:'finished',result});return;
-     }
      if(!skip)onFrame(frame)
     }
     if(data.result){

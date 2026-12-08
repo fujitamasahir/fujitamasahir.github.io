@@ -10,6 +10,18 @@ const rules=()=>difficultyRules[difficulty];
 let specialChallenge=null;
 const partyCode = new URLSearchParams(location.search).get('party');
 let partySession = null;
+const soloScoreModule = import('./party/scoring.js');
+let scoreRun;
+let soloResult = null;
+async function showSoloRanking(submit) {
+ if (!soloResult) return;
+ try {
+  const { openSoloLeaderboard } = await import('./party/leaderboard.js');
+  await openSoloLeaderboard(soloResult.config, soloResult.points, submit);
+ } catch {
+  toast('Ranking unavailable. Please try again.');
+ }
+}
 let partyPlaying = false;
 let partyScoreRequest = 0;
 
@@ -138,7 +150,7 @@ async function startChallenge(cfg=null){if(starting||editing||settingsOpen||quic
   if (!partySession || !partyPlaying) throw Error('Return to the party lobby to check the challenge status.');
   await partySession.assertPlaying();
  }
- const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm',party:!!partySession};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
+ const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
 $('startBtn').onclick=()=>startChallenge().catch(e=>toast(e.message));function connectWS(){browserGame.play(s=>{liveState=s;if(!skipping||s.status==='finished')drawLive(s);if(s.status==='finished'&&$('liveScreen').classList.contains('active')){lastResult=s.result;showResult(s.result,s)}},e=>{$('liveStatus').textContent=e.message;toast(e.message);console.error('Game engine:',e);screen('setupScreen');skipping=false})}
 async function skipChallenge(){
  if(skipping||pauseBusy||liveState?.status!=='running'||!$('liveScreen').classList.contains('active'))return;
@@ -227,9 +239,7 @@ function drawLive(s){
  if($('routeHint').checked&&!$('memoryCanvas').closest('.map-card').classList.contains('hidden-live-memory')){const canvas=$('memoryCanvas'),route=quickPlay.estimatedRoute(m,s),ctx=canvas.getContext('2d'),d=dimensions(canvas,m);if(route.length>1){ctx.save();ctx.strokeStyle='#ffd77b';ctx.lineWidth=Math.max(2,d.scale*.13);ctx.setLineDash([d.scale*.25,d.scale*.22]);ctx.beginPath();route.forEach(([x,y],i)=>{const X=d.x+(x+.5)*d.scale,Y=d.y+(m.height-y-.5)*d.scale;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke();ctx.restore()}}
  $('liveStatus').textContent=s.status==='pausing'?'Stopping at the next completed step…':s.status==='resuming'?'Resuming simulation…':'';
  const hits=s.contact_events||[];const last=hits[hits.length-1];
- $('liveContact').hidden=!last;if(last)$('liveContact').textContent=partySession
-  ? 'Contact ×' + hits.length + ' · +' + 5 * hits.length * (hits.length + 1) + ' pt'
-  : 'Collision! You win!'
+ $('liveContact').hidden=!last;if(last)$('liveContact').textContent='Contact ×' + hits.length + ' · +' + 5 * hits.length * (hits.length + 1) + ' pt'
 }
 function contactMessage(event){
  const labels={g1_pedestrian_contact_pairs:event.backend==='mujoco-wasm'?'PEDESTRIAN COLLISION':'PEDESTRIAN GRID CONTACT',g1_wall_contact_pairs:'WALL COLLISION',g1_persistent_obstacle_contact_pairs:'OBJECT COLLISION',g1_unwanted_floor_contact_pairs:'UNWANTED FLOOR CONTACT',g1_self_contact_pairs:'SELF COLLISION'};
@@ -237,30 +247,34 @@ function contactMessage(event){
 }
 function showResult(r,finalState){
  skipping=false;
- screen('resultScreen');const w=$('winner'),human=r.winner==='HUMAN WINS',limit=r.step_limit??rules().step_limit;
+ screen('resultScreen');const w=$('winner'),human=r.winner==='HUMAN WINS';
  w.textContent=r.winner;w.classList.toggle('human',human);
- const hit=(r.contact_events||[]).find(e=>e.contacts.g1_pedestrian_contact_pairs>0)||(r.contact_events||[])[0];
  const caption=$('winnerCaption');
- caption.classList.toggle('contact-alert',!!hit);
- caption.classList.toggle('result-contact-alert',!!hit);
  caption.hidden=false;
- caption.textContent=hit?'Collision at step '+hit.step+' · Maximum score!':human?'You stopped the robot from completing its challenge!':'The robot completed its challenge. Try a different obstacle layout!';
- const items=[['MAZE',String(catalog.findIndex(m=>m.id===r.maze_id)+1)],['STRATEGY',r.strategy.toUpperCase()],['DIFFICULTY',(r.difficulty||difficulty).toUpperCase()],['SCORE',(r.game_score??r.elapsed_steps)+' / '+limit],['OBSERVATIONS',r.observation_count+' / '+(r.max_observations??rules().max_observations)]];
- $('resultSummary').replaceChildren(...items.map(([key,value])=>{const box=document.createElement('div'),label=document.createElement('small'),num=document.createElement('b');box.dataset.stat=key.toLowerCase();label.textContent=key;num.textContent=value;box.append(label,num);return box}));
  const m=catalog.find(x=>x.id===r.maze_id)||current();drawMemory($('finalMemoryCanvas'),m,finalState);
  quickPlay.score(r,mazeIndex,catalog.length);
- if (partySession) {
-  try {
-   const points = partySession.score(r);
-   caption.classList.remove('contact-alert', 'result-contact-alert');
-   caption.textContent = points.steps + ' steps · +' + points.penalty + ' contact (' + points.contacts +
-    ') · +' + points.observations + ' observations';
-   $('scoreHeadline').textContent = points.total + ' pt';
+ try {
+  const points = scoreRun(r);
+  caption.classList.remove('contact-alert', 'result-contact-alert');
+  caption.textContent = points.steps + ' steps · +' + points.penalty + ' contact (' + points.contacts +
+   ') · +' + points.observations + ' observations';
+  $('scoreHeadline').textContent = points.total + ' pt';
+  if (partySession) {
    void submitPartyResult(r);
-  } catch (error) {
-   caption.hidden = true;
-   $('scoreHeadline').textContent = error.message;
+  } else {
+   soloResult = {
+    config: { maze_id: r.maze_id, strategy: r.strategy, difficulty: r.difficulty,
+     mazeLabel: 'Maze ' + (catalog.indexOf(m) + 1), robotLabel: quickPlay.names[r.strategy] },
+    points: points.total
+   };
+   $('saveLocalScore').disabled = false;
+   $('soloRanking').disabled = false;
   }
+ } catch (error) {
+  soloResult = null;
+  $('saveLocalScore').disabled = $('soloRanking').disabled = true;
+  caption.hidden = true;
+  $('scoreHeadline').textContent = error.message;
  }
  showResultReaction(r.strategy,human,true);
 }
@@ -400,6 +414,7 @@ positionHeroRing(0);
 $('bootRetry').onclick=()=>location.reload();
 async function initializeGame(){
  try{
+  ({ partyScore: scoreRun } = await soloScoreModule);
   const [d,ok]=await Promise.all([api('/api/catalog'),portraitView.load()]);
   if(!ok)throw Error('G1 characters could not be loaded');
   await Promise.all(heroCards.map(async card=>{
@@ -417,6 +432,8 @@ async function initializeGame(){
   $('portraitStatus').hidden=true;
   document.body.classList.remove('booting');$('bootLoading').hidden=true;
   gamepadLoop();playHeroMotion(strategy);quickPlay.initialize();
+  $('saveLocalScore').onclick = () => showSoloRanking(true);
+  $('soloRanking').onclick = () => showSoloRanking(false);
  }catch(error){
   console.error('Game initialization failed',error);
   $('bootLoadingText').textContent='LOADING FAILED · PLEASE RETRY';
