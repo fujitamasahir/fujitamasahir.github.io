@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overall Ranking | Beat the Humanoid</title>
+<link rel="stylesheet" href="./party.css?v=7">
+<link rel="stylesheet" href="./ranking.css?v=2">
+</head>
+<body>
+<main>
+<a href="../">← Beat the Humanoid</a>
+<h1>Overall Ranking</h1>
+<p>One leader per maze, robot, and difficulty.</p>
+<button type="button" id="ownerSignIn" class="secondary" hidden>Owner sign-in</button>
+<form id="filters" aria-label="Filter rankings" hidden>
+  <label>Maze <select id="mazeFilter"><option value="">All mazes</option></select></label>
+  <label>Robot <select id="robotFilter"><option value="">All robots</option></select></label>
+  <label>Difficulty <select id="difficultyFilter"><option value="">All difficulties</option></select></label>
+</form>
+<p id="status" role="status"></p>
+<ol id="leaders" class="ranking-scores overall-scores" role="list"></ol>
+</main>
+<script type="module" src="./overall.js"></script>
+</body>
+</html>

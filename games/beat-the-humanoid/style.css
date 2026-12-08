@@ -449,3 +449,6 @@ header .game-title { color: #ffc96f; }
 #resultScreen :is(#nextStage, #shareChallenge, #baselineBtn) { display: none; }
 #localScoreList { margin: 1rem 0; }
 #localScoreModal .settings-dialog { max-height: 92dvh; overflow: auto; }
+
+#reviewEdits { margin: 4px 0; padding-inline-start: 1.4rem; font-size: .82rem; color: #c2d9e8; }
+#reviewEdits:empty { display: none; }

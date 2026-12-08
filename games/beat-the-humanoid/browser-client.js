@@ -65,6 +65,13 @@ window.browserGame=(()=>{
   if(url==='/api/skip'){if(phase!=='running')throw Error('Resume the challenge first.');skip=true;signal();return {ok:true}}
   if(url==='/api/baseline'){if(running||baselineBusy||!episode||!episodeRequest)throw Error('Finish the challenge before comparing.');baselineBusy=true;try{return await calculate({...episodeRequest,task:'baseline',objects:[],pedestrians:[],render_3d:false})}finally{baselineBusy=false}}
   if(url==='/api/reset'){if(running||baselineBusy)throw Error('Challenge still running');generation++;episode=null;return {ok:true}}
+  if(url==='/api/replay-export'){
+   if(!episode)throw Error('No completed challenge');
+   return {result:episode.result,frames:episode.frames.map(frame=>{
+    const {step,maze_id,position,heading_yaw,objects,people,trajectory,memory,geometry,observed_objects,observed_people,observations,contacts,backend}=frame;
+    return {step,maze_id,position,heading_yaw,objects,people,trajectory,memory,geometry,observed_objects,observed_people,observations,contacts,backend};
+   })};
+  }
   if(url==='/api/review'){if(!episode)throw Error('No completed challenge');return {steps:episode.frames.map(f=>f.step),result:episode.result}}
   if(url.startsWith('/api/review/')){const f=episode?.frames.find(f=>f.step===Number(url.split('/').pop()));if(!f)throw Error('Frame unavailable');return f}
   throw Error('Unsupported local operation: '+url)

@@ -13,11 +13,32 @@ let partySession = null;
 const soloScoreModule = import('./party/scoring.js');
 let scoreRun;
 let soloResult = null;
+let replayEdits = [];
+let ownerReplay = null;
+function recordReplayEdit(action, layout = pausedDraft) {
+ replayEdits.push({ step: layout?.step ?? liveState?.step ?? 0, action, energy: quickPlay.energy(),
+  objects: (layout?.objects ?? liveState?.objects ?? []).map(cell => [...cell]),
+  people: (layout?.pedestrians ?? liveState?.people ?? []).map(cell => [...cell]) });
+}
+async function exportSoloReplay() {
+ const replay = await api('/api/replay-export');
+ return { ...replay, edits: replayEdits };
+}
+async function openOwnerReplay(key, token) {
+ try {
+  const { readLeaderReplay } = await import('./party/champions.js');
+  ownerReplay = await readLeaderReplay(key, token);
+  await openReview();
+ } catch (error) {
+  toast(error.message);
+ }
+}
+
 async function showSoloRanking(submit) {
  if (!soloResult) return;
  try {
-  const { openSoloLeaderboard } = await import('./party/leaderboard.js');
-  await openSoloLeaderboard(soloResult.config, soloResult.points, submit);
+  const { openSoloLeaderboard } = await import('./party/leaderboard.js?v=2');
+  await openSoloLeaderboard(soloResult.config, soloResult.points, submit, exportSoloReplay);
  } catch {
   toast('Ranking unavailable. Please try again.');
  }
@@ -150,7 +171,7 @@ async function startChallenge(cfg=null){if(starting||editing||settingsOpen||quic
   if (!partySession || !partyPlaying) throw Error('Return to the party lobby to check the challenge status.');
   await partySession.assertPlaying();
  }
- const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
+ const payload=cfg||{...quickConfig(),objects,pedestrians,render_3d:$('render3d').checked,backend:'mujoco-wasm'};const v=await api('/api/challenge',{method:'POST',body:JSON.stringify(payload)});if(!v.ok)throw Error(v.error);lastConfig=payload;quickPlay.start(payload);replayEdits=[];recordReplayEdit("Initial layout",{step:0,objects:payload.objects,pedestrians:payload.pedestrians});latestFrame=-1;skipping=false;liveState=null;pausedDraft=null;pauseUndo=[];pauseBusy=false;syncPauseControls();reviewSteps=[];reviewRequest++;$('skipBtn').disabled=false;$('skipBtn').innerHTML='<kbd class="a">A</kbd> FINISH';$('liveContact').hidden=true;$('liveContact').textContent='';$('stepValue').textContent='0';$('obsValue').textContent='0';$('liveMaze').textContent=`MAZE ${mazeIndex+1}`;$('liveStrategy').textContent=quickPlay.names[payload.strategy];$('liveDifficulty').textContent=(payload.difficulty||difficulty).toUpperCase();$('stepLimit').textContent='/ '+rules().step_limit;$('obsLimit').textContent='/ '+rules().max_observations;$('scene3d').hidden=true;$('truthCanvas').hidden=false;$('renderStatus').textContent='';screen('liveScreen');connectWS()}finally{starting=false}}
 $('startBtn').onclick=()=>startChallenge().catch(e=>toast(e.message));function connectWS(){browserGame.play(s=>{liveState=s;if(!skipping||s.status==='finished')drawLive(s);if(s.status==='finished'&&$('liveScreen').classList.contains('active')){lastResult=s.result;showResult(s.result,s)}},e=>{$('liveStatus').textContent=e.message;toast(e.message);console.error('Game engine:',e);screen('setupScreen');skipping=false})}
 async function skipChallenge(){
  if(skipping||pauseBusy||liveState?.status!=='running'||!$('liveScreen').classList.contains('active'))return;
@@ -176,13 +197,13 @@ function syncPauseControls(){
 function drawPauseEditor(){if(!paused())return;const s=liveState;drawMap($('truthCanvas'),current(),{northUp:true,objects:pausedDraft.objects,peds:pausedDraft.pedestrians,robot:{position:s.position,heading_yaw:s.heading_yaw||0},trajectory:s.trajectory||[],editor:true,cursorCell:pauseCursor});syncPauseControls()}
 function movePauseCursor(dx,dy){if(!paused()||pauseBusy)return;const m=current();pauseCursor=[Math.max(0,Math.min(m.width-1,pauseCursor[0]+dx)),Math.max(0,Math.min(m.height-1,pauseCursor[1]-dy))];drawPauseEditor()}
 function clonePauseDraft(d){return {step:d.step,objects:d.objects.map(p=>[...p]),pedestrians:d.pedestrians.map(p=>[...p])}}
-function undoPaused(){if(!paused()||pauseBusy||!pauseUndo.length)return;const previous=pauseUndo.pop();pausedDraft=previous.draft;quickPlay.refund(previous.cost);drawPauseEditor()}
+function undoPaused(){if(!paused()||pauseBusy||!pauseUndo.length)return;const previous=pauseUndo.pop();pausedDraft=previous.draft;quickPlay.refund(previous.cost);recordReplayEdit("Undo edit");drawPauseEditor()}
 $('undoPause').onclick=undoPaused;
 async function editPaused(cell,kind=pauseTool,removeOnly=false){
  if(!paused()||pauseBusy)return;
  const m=current(),[x,y]=cell,rule=difficultyRules[liveState.difficulty],items=kind==='object'?pausedDraft.objects:pausedDraft.pedestrians,other=kind==='object'?pausedDraft.pedestrians:pausedDraft.objects,cap=kind==='object'?rule.max_static_objects:rule.max_pedestrians;
  const index=items.findIndex(p=>sameCell(p,cell));
- if(index>=0){pauseUndo.push({draft:clonePauseDraft(pausedDraft),cost:0});items.splice(index,1);drawPauseEditor();return}
+ if(index>=0){pauseUndo.push({draft:clonePauseDraft(pausedDraft),cost:0});items.splice(index,1);recordReplayEdit("Remove "+kind+" at "+x+", "+y);drawPauseEditor();return}
  if(removeOnly)return;
  const cost=kind==='object'?1:2;if(quickPlay.energy()<cost){toast('Not enough energy for this obstacle.');return}
  if(x<0||y<0||x>=m.width||y>=m.height||m.wall_rows[y][x]!=='0'||sameCell(cell,m.start)||sameCell(cell,m.goal)||sameCell(cell,liveState.position)){toast('Choose an open cell away from Start, Goal and the humanoid.');return}
@@ -197,7 +218,7 @@ async function editPaused(cell,kind=pauseTool,removeOnly=false){
   if(!paused()||pausedDraft!==draft)return;
   if(!verdict.valid){toast(verdict.errors.join(' '));return}
   if(!quickPlay.charge(cost))return;
-  pauseUndo.push({draft:clonePauseDraft(draft),cost});pausedDraft=candidate;drawPauseEditor();
+  pauseUndo.push({draft:clonePauseDraft(draft),cost});pausedDraft=candidate;recordReplayEdit("Place "+kind+" at "+x+", "+y);drawPauseEditor();
  }catch(error){toast(error.message)}finally{pauseBusy=false;syncPauseControls()}
 }
 async function togglePause(){
@@ -207,7 +228,8 @@ async function togglePause(){
   const options={method:'POST'};
   if(wasPaused)options.body=JSON.stringify({step:pausedDraft.step,objects:pausedDraft.objects,pedestrians:pausedDraft.pedestrians});
   await api(wasPaused?'/api/resume':'/api/pause',options);
-  if(wasPaused&&liveState?.status==='paused')liveState={...liveState,status:'resuming'};else if(!wasPaused){quickPlay.charge(1);if(liveState?.status==='running')liveState={...liveState,status:'pausing'}}
+  if(wasPaused)recordReplayEdit("Resume");
+  if(wasPaused&&liveState?.status==='paused')liveState={...liveState,status:'resuming'};else if(!wasPaused){quickPlay.charge(1);recordReplayEdit('Freeze');if(liveState?.status==='running')liveState={...liveState,status:'pausing'}}
  }catch(error){toast(error.message)}finally{pauseBusy=false;syncPauseControls()}
 }
 $('pauseBtn').onclick=togglePause;$('pauseObject').onclick=()=>setPauseTool('object');$('pausePed').onclick=()=>setPauseTool('ped');
@@ -434,6 +456,8 @@ async function initializeGame(){
   gamepadLoop();playHeroMotion(strategy);quickPlay.initialize();
   $('saveLocalScore').onclick = () => showSoloRanking(true);
   $('soloRanking').onclick = () => showSoloRanking(false);
+  const reviewQuery = new URLSearchParams(location.search);
+  if (reviewQuery.has('replay')) void openOwnerReplay(reviewQuery.get('replay'), reviewQuery.get('token'));
  }catch(error){
   console.error('Game initialization failed',error);
   $('bootLoadingText').textContent='LOADING FAILED · PLEASE RETRY';
@@ -576,11 +600,11 @@ function burstConfetti(token){
 }
 
 async function openReview(){
- if(reviewOpening||starting||!$('resultScreen').classList.contains('active'))return;
+ if(reviewOpening||starting||(!ownerReplay&&!$('resultScreen').classList.contains('active')))return;
  reviewOpening=true;
  try{
-  const info=await api('/api/review');
-  if(!$('resultScreen').classList.contains('active')||starting)return;
+  const info=ownerReplay ? {steps:ownerReplay.frames.map(frame=>frame.step),result:ownerReplay.result} : await api('/api/review');
+  if((!ownerReplay&&!$('resultScreen').classList.contains('active'))||starting)return;
   reviewSteps=info.steps;
   if(!reviewSteps.length){toast('No review frames recorded.');return}
   const r=info.result;
@@ -598,16 +622,26 @@ async function renderReview(index){
  $('reviewFirst').disabled=$('reviewPrev').disabled=reviewCursor===0;$('reviewLast').disabled=$('reviewNext').disabled=reviewCursor===reviewSteps.length-1;
  const request=++reviewRequest,step=reviewSteps[reviewCursor];
  try{
-  const s=await api('/api/review/'+step);
+  const s=ownerReplay ? ownerReplay.frames[reviewCursor] : await api('/api/review/'+step);
   if(request!==reviewRequest||!$('reviewScreen').classList.contains('active'))return;
   const m=catalog.find(x=>x.id===s.maze_id)||current();
   const robot=s.position?{position:s.position,heading_yaw:s.heading_yaw||0}:null;
   drawMap($('reviewTruth'),m,{northUp:true,objects:s.objects||[],peds:s.people||[],robot,trajectory:s.trajectory||[]});
   if(s.render_png){$('review3d').src='data:image/png;base64,'+s.render_png;$('review3d').hidden=false;$('reviewTruth').hidden=true}
   else{$('review3d').hidden=true;$('reviewTruth').hidden=false}
-  if(lastConfig?.render_3d&&!g1View.draw($('reviewTruth'),m,s)){g1View.hide();$('reviewTruth').hidden=false;}
+  if(!ownerReplay&&lastConfig?.render_3d&&!g1View.draw($('reviewTruth'),m,s)){g1View.hide();$('reviewTruth').hidden=false;}
   drawMemory($('reviewMemory'),m,s);
   $('reviewStep').textContent=s.step;$('reviewScans').textContent=s.observations;
+  const edits = ownerReplay?.edits ?? replayEdits;
+  const past = edits.filter(edit => edit.step <= step);
+  $('reviewEnergy').textContent = past.length ? past.at(-1).energy + ' / ' + edits[0].energy : '—';
+  $('reviewEdits').replaceChildren(...past.filter(edit => edit.step === step).map(edit => {
+   const item = document.createElement('li');
+   const cells = values => values.map(cell => '(' + cell.join(', ') + ')').join(' ') || 'none';
+   item.textContent = edit.action + ' · Energy ' + edit.energy + ' · Boxes ' + cells(edit.objects) + ' · People ' + cells(edit.people);
+   return item;
+  }));
+
   const hit=s.contacts&&Object.values(s.contacts).some(v=>v>0);$('reviewContact').hidden=!hit;if(hit)$('reviewContact').textContent=contactMessage({step:s.step,contacts:s.contacts,backend:s.backend});
  }catch(error){if(request===reviewRequest)toast(error.message)}
 }
@@ -636,6 +670,7 @@ function moveReview(delta){
 function closeReview(){
  resetReviewHold();++reviewRequest;
  if(!$('reviewScreen').classList.contains('active'))return;
+ if(ownerReplay){ownerReplay=null;screen('setupScreen');return;}
  screen('resultScreen');
  if(lastResult)showResultReaction(lastResult.strategy,lastResult.winner==='HUMAN WINS',false);
 }

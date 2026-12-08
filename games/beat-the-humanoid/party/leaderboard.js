@@ -1,6 +1,6 @@
 
-export async function openSoloLeaderboard(config, points, submit) {
-  const { saveSoloScore, readSoloScores } = await import("./firebase.js?v=3");
+export async function openSoloLeaderboard(config, points, submit, exportReplay) {
+  const { readSoloScores } = await import("./firebase.js?v=4");
   const $ = id => document.getElementById(id);
   const modal = $('localScoreModal');
   const note = $('localScoreNote');
@@ -33,7 +33,8 @@ export async function openSoloLeaderboard(config, points, submit) {
     if (!nickname || button.disabled) return;
     button.disabled = true;
     try {
-      await saveSoloScore(config, nickname, points);
+      const { saveScoreWithReplay } = await import('./champions.js');
+      await saveScoreWithReplay(config, nickname, points, exportReplay);
       if (form.onsubmit === save) {
         form.hidden = true;
         await refresh('Score saved');
@@ -48,7 +49,7 @@ export async function openSoloLeaderboard(config, points, submit) {
   await refresh();
 }
 
-export function renderRanking(list, players) {
+export function renderRanking(list, players, details) {
   let place = 0;
   list.replaceChildren(...players.map((player, index) => {
     const points = player.score ?? 0;
@@ -65,6 +66,7 @@ export function renderRanking(list, players) {
     score.className = 'rank-score';
     score.textContent = points + ' pt';
     item.append(rank, name, score);
+    details?.(item, player);
     return item;
   }));
 }

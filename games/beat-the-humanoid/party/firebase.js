@@ -4,7 +4,7 @@ import {
   signInWithPopup, GoogleAuthProvider
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
 import {
-  getDatabase, ref, child, get, onValue, set, runTransaction, query, orderByChild, limitToLast
+  getDatabase, ref, get, onValue, set, update, runTransaction, query, orderByChild, limitToLast
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -41,22 +41,22 @@ export function roomRef(code, child = '') {
 
 export { get, onValue, set, runTransaction };
 
-function soloRef({ maze_id, strategy, difficulty }) {
-  const key = Array.from(new TextEncoder().encode(maze_id), byte => byte.toString(16).padStart(2, '0')).join('');
-  return ref(db, 'soloScores/' + key + '/' + strategy + '/' + difficulty);
+export const databaseRef = path => ref(db, path);
+export { update };
+
+export function soloKey({ maze_id, strategy, difficulty }) {
+  const maze = Array.from(new TextEncoder().encode(maze_id), byte => byte.toString(16).padStart(2, '0')).join('');
+  return [maze, strategy, difficulty].join('_');
+}
+
+function soloRef(config) {
+  return ref(db, 'soloScores/' + soloKey(config).split('_').join('/'));
 }
 
 export async function readSoloScores(config) {
   await signInPlayer();
   const snapshot = await get(query(soloRef(config), orderByChild('score'), limitToLast(10)));
   const scores = [];
-  snapshot.forEach(child => { scores.push(child.val()); });
+  snapshot.forEach(child => { scores.push({ ...child.val(), uid: child.key }); });
   return scores.reverse();
-}
-
-export async function saveSoloScore(config, name, score) {
-  const user = await signInPlayer();
-  const saved = await runTransaction(child(soloRef(config), user.uid), previous =>
-    previous && previous.score >= score ? previous : { name, score }, { applyLocally: false });
-  if (!saved.committed) throw Error('Score was not saved.');
 }

@@ -21,3 +21,21 @@
 .rank-name { overflow-wrap: anywhere; font-weight: 650; }
 .rank-score { justify-self: end; color: #8deaff; white-space: nowrap; }
 .ranking-scores li:first-child .rank-place { color: #152235; background: #8deaff; }
+.overall-scores .matchup-tags {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  align-items: center;
+}
+.matchup-tags > span { display: inline-grid; place-items: center; min-height: 1.5rem; }
+.maze-tag { min-width: 1.6rem; border-radius: .3rem; background: #253a53; font-variant-numeric: tabular-nums; }
+.robot-tag {
+  width: 1.7rem;
+  border: 2px solid var(--robot-color);
+  border-radius: .42rem;
+  background: #101a2a;
+}
+.robot-tag::after { content: '••'; color: var(--robot-color); letter-spacing: .15rem; padding-left: .15rem; }
+.difficulty-tag { color: #ffc96f; letter-spacing: .1rem; }
+.no-replay { color: #b3c3d6; font-size: .82rem; }

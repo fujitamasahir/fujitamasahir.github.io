@@ -6,7 +6,8 @@ window.quickPlay=(()=>{
  const save=(key,v)=>{try{localStorage.setItem(key,JSON.stringify(v))}catch(_){}};
  const recordsKey='bth.quick.records.v1',seenKey='bth.quick.tutorial.v2',soundKey='bth.quick.sound.v1';
  let records=safeRead(recordsKey,{});if(!records||typeof records!=='object'||Array.isArray(records))records={};
- let sound=false,audio,musicTimer=null,musicBus=null,musicMode='menu',musicStep=0,nextNote=0,energy=5,lastScan=0,active=null,target=null,tutorial=0,baselineToken=0,baselineBusy=false,scoreContext=null;
+ const MAX_ENERGY=6;
+ let sound=false,audio,musicTimer=null,musicBus=null,musicMode='menu',musicStep=0,nextNote=0,energy=MAX_ENERGY,lastScan=0,active=null,target=null,tutorial=0,baselineToken=0,baselineBusy=false,scoreContext=null;
  const progressionKey='bth.quick.progression.v1';let progression=safeRead(progressionKey,{unlocked:6,attempts:{},credited:{}});if(!progression||!Number.isInteger(progression.unlocked)||!progression.attempts||!progression.credited)progression={unlocked:6,attempts:{},credited:{}};
  const unlocked=(total=36)=>total;
  const leaderboardKey='bth.quick.leaderboard.v1';let boards=safeRead(leaderboardKey,{});if(!boards||typeof boards!=='object'||Array.isArray(boards))boards={};
@@ -23,10 +24,10 @@ window.quickPlay=(()=>{
  function setMusicMode(mode){if(musicMode===mode)return;musicMode=mode;stopMusic();musicStep=0;startMusic()}
  function syncSoundIcon(){const b=$('soundBtn');b.setAttribute('aria-pressed',String(sound));b.setAttribute('aria-label',sound?'Mute sound':'Enable sound');b.title=sound?'Mute sound':'Enable sound'}
  function feedback(type){if(!sound)return;try{if(navigator.vibrate)navigator.vibrate(type==='win'?[35,50,55]:12)}catch(_){};if(!audio||audio.state!=='running')return;try{const t=audio.currentTime;const notes=type==='win'?[523,659,784]:type==='scan'?[740]:type==='loss'?[294,220]:[440];notes.forEach((hz,i)=>{const o=audio.createOscillator(),g=audio.createGain(),at=t+i*.09;o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.16,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+.095);o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+.1)})}catch(_){}}
- function syncEnergy(){ $('energyValue').textContent=energy+' / 5';$('energyMeter').value=energy; }
+ function syncEnergy(){ $('energyValue').textContent=energy+' / '+MAX_ENERGY;$('energyMeter').value=energy; }
  function charge(n){if(energy<n)return false;energy-=n;syncEnergy();feedback('tap');return true}
- function refund(n){energy=Math.min(5,energy+Math.max(0,n));syncEnergy()}
- function start(c){active={...c};energy=5;lastScan=0;baselineToken++;syncEnergy();$('stepProgress').value=0;$('baselineBtn').disabled=false;$('baselineBtn').textContent='Compare with no obstacles';$('baselineResult').textContent='';$('scoreHeadline').textContent='';$('shareChallenge').disabled=true;$('saveLocalScore').disabled=true;}
+ function refund(n){energy=Math.min(MAX_ENERGY,energy+Math.max(0,n));syncEnergy()}
+ function start(c){active={...c};energy=MAX_ENERGY;lastScan=0;baselineToken++;syncEnergy();$('stepProgress').value=0;$('baselineBtn').disabled=false;$('baselineBtn').textContent='Compare with no obstacles';$('baselineResult').textContent='';$('scoreHeadline').textContent='';$('shareChallenge').disabled=true;$('saveLocalScore').disabled=true;}
  function updateFrame(s){const step=Number(s.result?.game_score??s.step)||0,limit=Number(s.step_limit)||80;$('stepProgress').max=limit;$('stepProgress').value=step;if(Number(s.observations)>lastScan){lastScan=Number(s.observations);feedback('scan')}}
  function score(r,stageIndex=0,total=36){if(!active)return;const steps=Number(r.game_score??r.elapsed_steps),limit=Number(r.step_limit),safe=Number.isFinite(steps)&&steps>=0&&steps<=limit,key=matchKey(active);const previous=records[key];const best=safe&&Number.isFinite(steps)&&(!previous||steps>previous.steps);if(safe&&Number.isFinite(steps)){records[key]={steps:best?steps:previous.steps,win:!!previous?.win||r.winner==='HUMAN WINS',maze:active.maze_id,strategy:active.strategy,difficulty:active.difficulty,seed:active.seed};save(recordsKey,records)}
  const wins=new Set(Object.values(records).filter(v=>v?.win).map(v=>v.maze)).size;

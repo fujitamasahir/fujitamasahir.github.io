@@ -63,7 +63,7 @@
             ".read": "auth != null && query.orderByChild === 'score' && query.limitToLast === 10",
             "$uid": {
               ".read": "auth != null && auth.uid === $uid",
-              ".write": "auth != null && auth.uid === $uid && newData.exists() && $maze.matches(/^[a-f0-9]{2,200}$/) && ($robot === 'periodic' || $robot === 'age' || $robot === 'uncertainty')",
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && $maze.matches(/^[a-f0-9]{2,200}$/) && ($robot === 'periodic' || $robot === 'age' || $robot === 'uncertainty') && (root.child('soloReplayHeads').child(($maze + '_' + $robot + '_' + $difficulty)).child('score').val() == null || newData.child('score').val() <= root.child('soloReplayHeads').child(($maze + '_' + $robot + '_' + $difficulty)).child('score').val() || (newData.parent().parent().parent().parent().parent().child('soloReplayHeads').child(($maze + '_' + $robot + '_' + $difficulty)).child('uid').val() === auth.uid && newData.parent().parent().parent().parent().parent().child('soloReplayHeads').child(($maze + '_' + $robot + '_' + $difficulty)).child('score').val() === newData.child('score').val()))",
               ".validate": "newData.hasChildren(['name','score'])",
               "name": {
                 ".validate": "newData.isString() && newData.val().length <= 24 && newData.val().matches(/.*[^ ].*/)"
@@ -76,6 +76,55 @@
               }
             }
           }
+        }
+      }
+    },
+    "reviewOwner": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com'"
+      }
+    },
+    "soloReplayHeads": {
+      ".read": "auth != null",
+      "$match": {
+        ".write": "auth != null && newData.exists() && $match.matches(/^[a-f0-9]{2,200}_(periodic|age|uncertainty)_(easy|medium|hard)$/) && newData.child('uid').val() === auth.uid && (!data.exists() || newData.child('score').val() > data.child('score').val())",
+        ".validate": "newData.hasChildren(['uid','score','token','maze','robot','difficulty']) && $match === newData.child('maze').val() + '_' + newData.child('robot').val() + '_' + newData.child('difficulty').val() && newData.parent().parent().child('soloScores').child(newData.child('maze').val()).child(newData.child('robot').val()).child(newData.child('difficulty').val()).child(auth.uid).child('score').val() === newData.child('score').val() && newData.parent().parent().child('soloReplays').child($match).child('token').val() === newData.child('token').val()",
+        "uid": {
+          ".validate": "newData.isString()"
+        },
+        "score": {
+          ".validate": "newData.isNumber()"
+        },
+        "token": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{32}$/)"
+        },
+        "maze": {
+          ".validate": "newData.isString()"
+        },
+        "robot": {
+          ".validate": "newData.isString()"
+        },
+        "difficulty": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "soloReplays": {
+      "$match": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('reviewOwner').child(auth.uid).val() === true",
+        ".write": "auth != null && newData.exists() && $match.matches(/^[a-f0-9]{2,200}_(periodic|age|uncertainty)_(easy|medium|hard)$/) && newData.parent().parent().child('soloReplayHeads').child($match).child('uid').val() === auth.uid && newData.parent().parent().child('soloReplayHeads').child($match).child('token').val() === newData.child('token').val() && root.child('soloReplayHeads').child($match).child('token').val() !== newData.child('token').val()",
+        ".validate": "newData.hasChildren(['token','data'])",
+        "token": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{32}$/)"
+        },
+        "data": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2000000"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }
