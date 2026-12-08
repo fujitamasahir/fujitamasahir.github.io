@@ -1,7 +1,7 @@
 import { partyScore } from './scoring.js';
 
 export async function connect(code) {
-  const fb = await import('./firebase.js');
+  const fb = await import('./firebase.js?v=4');
   if (!fb.validRoom(code)) throw Error('Invalid party link.');
   const user = await fb.signInPlayer();
   const metaRef = fb.roomRef(code, 'meta');
@@ -13,6 +13,7 @@ export async function connect(code) {
   if (meta.phase !== 'playing') throw Error('The host has not opened play or the party has ended.');
   const selected = value => value === 'player' ? null : value;
   return {
+    playerName: player.name,
     config: {
       maze_id: selected(meta.maze_id),
       strategy: selected(meta.strategy),

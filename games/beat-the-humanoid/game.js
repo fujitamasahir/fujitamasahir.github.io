@@ -21,8 +21,9 @@ function recordReplayEdit(action, layout = pausedDraft) {
   people: (layout?.pedestrians ?? liveState?.people ?? []).map(cell => [...cell]) });
 }
 async function exportSoloReplay() {
+ const edits = replayEdits;
  const replay = await api('/api/replay-export');
- return { ...replay, edits: replayEdits };
+ return { ...replay, edits };
 }
 async function openOwnerReplay(key, token) {
  try {
@@ -54,7 +55,7 @@ async function initializeParty() {
  link.href = lobby.href;
  link.textContent = 'Return to party lobby';
  try {
-  const { connect } = await import('./party/game-session.js?v=4');
+  const { connect } = await import('./party/game-session.js?v=5');
   const session = await connect(partyCode);
   const config = session.config;
   const index = config.maze_id === null ? mazeIndex : catalog.findIndex(maze => maze.id === config.maze_id);
@@ -82,19 +83,31 @@ async function initializeParty() {
  }
 }
 
-async function submitPartyResult(result) {
+async function submitPartyResult(result, total) {
  const request = ++partyScoreRequest;
  const output = $('partyScore');
+ const session = partySession;
  output.hidden = false;
- output.textContent = 'Saving party score…';
- try {
-  const best = await partySession.submit(result);
-  if (request === partyScoreRequest) {
-   output.textContent = best > partySession.score(result).total ? 'Party best: ' + best + ' pt' : '';
-  }
- } catch (error) {
-  if (request === partyScoreRequest) output.textContent = error.message;
- }
+ output.textContent = 'Saving score…';
+
+ // Capture the completed run before a player can start another challenge.
+ // The ranking code compresses and uploads it only if the score becomes first.
+ const replay = exportSoloReplay().then(value => ({ value }), error => ({ error }));
+ const sharedSave = (async () => {
+  const { saveScoreWithReplay } = await import('./party/champions.js');
+  await saveScoreWithReplay(result, session.playerName, total, async () => {
+   const archived = await replay;
+   if (archived.error) throw archived.error;
+   return archived.value;
+  });
+ })();
+ const [room, shared] = await Promise.allSettled([session.submit(result), sharedSave]);
+ if (request !== partyScoreRequest) return;
+ const messages = [];
+ if (room.status === 'rejected') messages.push('Party standings could not be updated.');
+ else if (room.value > total) messages.push('Party best: ' + room.value + ' pt');
+ if (shared.status === 'rejected') messages.push('Public ranking could not be saved.');
+ output.textContent = messages.join(' ');
 }
 const quickConfig=()=>{const maze_id=current().id,selected=specialChallenge?.maze_id===maze_id&&specialChallenge.strategy===strategy&&specialChallenge.difficulty===difficulty;return {maze_id,strategy,difficulty,seed:partySession?.config.seed??(selected?specialChallenge.seed:quickPlay.seed(maze_id,strategy,difficulty)),day:selected?specialChallenge.day:undefined}};
 function refreshQuick(){if(catalog.length)quickPlay.updateSetup(quickConfig(),catalog.length)}
@@ -282,7 +295,7 @@ function showResult(r,finalState){
    ') · +' + points.observations + ' observations';
   $('scoreHeadline').textContent = points.total + ' pt';
   if (partySession) {
-   void submitPartyResult(r);
+   void submitPartyResult(r, points.total);
   } else {
    soloResult = {
     config: { maze_id: r.maze_id, strategy: r.strategy, difficulty: r.difficulty,
