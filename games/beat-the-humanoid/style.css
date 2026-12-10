@@ -261,7 +261,6 @@ body.booting > :not(#bootLoading){visibility:hidden!important;pointer-events:non
  .quick-live-hud label.route-toggle{grid-column:1/-1;min-height:30px}
  .quick-live-hud progress,.quick-live-hud meter{width:100%}
  #liveScreen .live-head{order:1}
- #liveScreen .live-actions{order:2;position:sticky;top:142px;z-index:9;background:#0b111a;padding:6px 0}
  #liveScreen .pause-tools{order:3;background:#172739;border-radius:8px;margin:4px 0 8px}
  #liveScreen .live-grid{order:4}
  #liveScreen .live-status{order:5}
@@ -440,7 +439,6 @@ body:has(#liveScreen.active) .browser-banner,body:has(#liveScreen.active) #padSt
  #liveScreen #live3dPanel{flex:none;width:100%;height:min(30dvh,260px)}
  #liveScreen #live3dPanel .g1-three-view,#liveScreen #live3dPanel #scene3d{height:100%;width:100%;aspect-ratio:auto}
  #liveScreen.paused #truthCanvas{max-height:53dvh}
- #liveScreen .live-actions{position:sticky;bottom:0;z-index:9;background:#0b111a;padding:6px 0}
 }
 
 .party-match :is(#nextStage, #experimentReviewBtn),
@@ -716,4 +714,41 @@ header .game-title { color: #ffc96f; }
 @media (prefers-reduced-motion: reduce) {
   .strategy-ticker { text-align: center; }
   .strategy-ticker span { padding-inline-start: 0; animation: none; }
+}
+
+.live-control-bar { display: contents; }
+
+@media (max-width: 800px) {
+  body:has(#liveScreen.active, #resultScreen.active) {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(#resultScreen.active) .browser-banner { z-index: auto; }
+  body:has(#liveScreen.active.paused) {
+    padding-bottom: calc(125px + env(safe-area-inset-bottom, 0px));
+  }
+  #liveScreen .live-control-bar, #resultScreen .result-actions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 70;
+    display: grid;
+    width: auto;
+    max-width: none;
+    gap: 4px;
+    margin: 0;
+    padding: 6px max(10px, env(safe-area-inset-right, 0px))
+      calc(6px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid #344b61;
+    background: #0b111a;
+  }
+  #liveScreen .live-control-bar :is(.live-actions, .pause-tools) {
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+  #liveScreen .live-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  #liveScreen.paused #truthCanvas {
+    max-height: clamp(124px, calc(100svh - 280px), 53svh);
+  }
+  #resultScreen .result-actions { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 6px; }
+  #resultScreen .result-actions button { min-width: 0; padding: 6px; font-size: 14px; }
 }
