@@ -284,6 +284,28 @@ body.booting > :not(#bootLoading){visibility:hidden!important;pointer-events:non
 #localScoreForm:not([hidden]){display:grid;gap:7px}
 #localScoreForm input{min-width:0;border:1px solid #42566a;border-radius:6px;background:#101925;color:#eff7ff;padding:10px;font-size:16px}
 #localScoreClose{min-height:44px;padding:8px}
+.ranking-modal-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 8px;
+}
+.ranking-modal-actions .overall-ranking-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px;
+  color: #bde8f6;
+  background: #172f43;
+  border-color: #416580;
+  text-align: center;
+  text-decoration: none;
+}
+.ranking-modal-actions .overall-ranking-button:is(:hover, :focus-visible) {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
 @media(max-width:800px){
  .quick-hub-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
  .quick-live-hud select{min-height:38px}
@@ -597,7 +619,15 @@ header .game-title { color: #ffc96f; }
   white-space: nowrap;
   cursor: pointer;
 }
-#mazeRanking strong { color: var(--gold); font-size: 13px; font-variant-numeric: tabular-nums; }
+.maze-best-value {
+  display: inline-grid;
+  color: var(--gold);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.maze-best-value > * { grid-area: 1 / 1; }
+.maze-best-width { visibility: hidden; }
 .maze-ranking-label { color: #bde8f6; }
 #mazeRanking:is(:hover, :focus-visible) { border-color: var(--cyan); }
 
