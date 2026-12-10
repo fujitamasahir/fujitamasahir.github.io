@@ -608,7 +608,7 @@ header .game-title { color: #ffc96f; }
     height: 100%;
     min-height: 0;
     aspect-ratio: auto;
-    background: #0d141e;
+    background: transparent;
   }
   #setupScreen .carousel #prevMaze { grid-area: 1 / 1; }
   #setupScreen .carousel #nextMaze { grid-area: 1 / 3; }
