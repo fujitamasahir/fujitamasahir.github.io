@@ -393,8 +393,8 @@ function showResult(r,finalState){
  try {
   const points = scoreRun(r);
   caption.classList.remove('contact-alert', 'result-contact-alert');
-  caption.textContent = points.steps + ' steps · +' + points.penalty + ' contact (' + points.contacts +
-   ') · +' + points.observations + ' observations';
+  caption.textContent = points.steps + ' steps + ' + points.penalty + ' contact (' + points.contacts +
+   ') + ' + points.observations + ' observations';
   $('scoreHeadline').textContent = points.total + ' pt';
   if (partySession) {
    void submitPartyResult(r, points.total);

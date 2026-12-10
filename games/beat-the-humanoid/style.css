@@ -794,7 +794,7 @@ header .game-title { color: #ffc96f; }
   #resultScreen .winner { grid-area: 1 / 2; align-self: end; font-size: clamp(25px, 7vw, 38px); }
   #resultScreen .result-hero {
     grid-area: 1 / 1 / 3 / 2;
-    left: clamp(12px, 5vw, 22px);
+    left: clamp(24px, 9vw, 42px);
     height: clamp(106px, calc(100cqh - 100cqw * 7 / 9 - 44px), 250px);
     min-height: 0;
   }
