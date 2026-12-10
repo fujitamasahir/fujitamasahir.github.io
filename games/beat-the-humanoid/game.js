@@ -35,11 +35,11 @@ async function openOwnerReplay(key, token) {
  }
 }
 
-async function showSoloRanking(submit) {
- if (!soloResult) return;
+async function showSoloRanking(submit, result = soloResult) {
+ if (!result) return;
  try {
   const { openSoloLeaderboard } = await import('./party/leaderboard.js?v=2');
-  await openSoloLeaderboard(soloResult.config, soloResult.points, submit, exportSoloReplay);
+  await openSoloLeaderboard(result.config, result.points, submit, exportSoloReplay);
  } catch {
   toast('Ranking unavailable. Please try again.');
  }
@@ -107,10 +107,41 @@ async function submitPartyResult(result, total) {
  if (room.status === 'rejected') messages.push('Party standings could not be updated.');
  else if (room.value > total) messages.push('Party best: ' + room.value + ' pt');
  if (shared.status === 'rejected') messages.push('Public ranking could not be saved.');
+ else void refreshMazeBest(true);
  output.textContent = messages.join(' ');
 }
 const quickConfig=()=>{const maze_id=current().id,selected=specialChallenge?.maze_id===maze_id&&specialChallenge.strategy===strategy&&specialChallenge.difficulty===difficulty;return {maze_id,strategy,difficulty,seed:partySession?.config.seed??(selected?specialChallenge.seed:quickPlay.seed(maze_id,strategy,difficulty)),day:selected?specialChallenge.day:undefined}};
-function refreshQuick(){if(catalog.length)quickPlay.updateSetup(quickConfig(),catalog.length)}
+function currentRankConfig() {
+ const { maze_id, strategy, difficulty } = quickConfig();
+ return { maze_id, strategy, difficulty, mazeLabel: 'Maze ' + (mazeIndex + 1), robotLabel: quickPlay.names[strategy] };
+}
+let mazeBestRequest = 0;
+let mazeBestMatch = '';
+async function refreshMazeBest(force) {
+ const config = currentRankConfig(), match = JSON.stringify(config);
+ if (!force && mazeBestMatch === match) return;
+ mazeBestMatch = match;
+ const request = ++mazeBestRequest;
+ const score = $('mazeBestScore'), button = $('mazeRanking');
+ score.textContent = '…';
+ button.disabled = false;
+ button.setAttribute('aria-label', 'Open ranking for ' + config.mazeLabel + ', ' + config.robotLabel + ', ' + config.difficulty);
+ try {
+  const { readSoloScores } = await import('./party/firebase.js?v=4');
+  const [leader] = await readSoloScores(config);
+  if (request === mazeBestRequest) score.textContent = leader ? leader.score + ' pt' : '—';
+ } catch {
+  if (request === mazeBestRequest) {
+   score.textContent = '—';
+   mazeBestMatch = '';
+  }
+ }
+}
+function refreshQuick(force = false) {
+ if (!catalog.length) return;
+ quickPlay.updateSetup(quickConfig(), catalog.length);
+ if (!document.body.classList.contains('booting')) void refreshMazeBest(force);
+}
 const colors={wall:'#263647',free:'#101a26',unknown:'#5f6978',memoryFree:'#174247',memoryWall:'#60413a',object:'#f19a43',ped:'#f26970',cyan:'#49e0eb',gold:'#ffca63',robot:'#64b4ff'};
 async function api(url,options={}){return browserGame.api(url,options)}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
@@ -384,7 +415,7 @@ function showResult(r,finalState){
  }
  showResultReaction(r.strategy,human,true);
 }
-async function backToEditor(keep){if(starting||quickPlay.baselineBusy())return;quickPlay.invalidate();starting=true;try{await api('/api/reset',{method:'POST'});if(ws){ws.onclose=null;ws.close()}screen('setupScreen');if(keep){renderEditor();await validate()}else clearEdits();refreshQuick()}catch(e){toast(e.message)}finally{starting=false}}
+async function backToEditor(keep){if(starting||quickPlay.baselineBusy())return;quickPlay.invalidate();starting=true;try{await api('/api/reset',{method:'POST'});if(ws){ws.onclose=null;ws.close()}screen('setupScreen');if(keep){renderEditor();await validate()}else clearEdits();refreshQuick(true)}catch(e){toast(e.message)}finally{starting=false}}
 $('newBtn').onclick=()=>backToEditor(true);
 let fullscreenPending=false;
 function fullscreenElement(){return document.fullscreenElement||document.webkitFullscreenElement||null}
@@ -544,12 +575,13 @@ async function initializeGame(){
   } else {
    const friend=quickPlay.readFriend(catalog);if(friend)await applyQuickChallenge(friend);
   }
-  refreshQuick();
   $('portraitStatus').hidden=true;
   document.body.classList.remove('booting');$('bootLoading').hidden=true;
+  refreshQuick();
   gamepadLoop();playHeroMotion(strategy);quickPlay.initialize();
   $('saveLocalScore').onclick = () => showSoloRanking(true);
   $('soloRanking').onclick = () => showSoloRanking(false);
+  $('mazeRanking').onclick = () => showSoloRanking(false, { config: currentRankConfig() });
   const reviewQuery = new URLSearchParams(location.search);
   if (reviewQuery.has('replay')) void openOwnerReplay(reviewQuery.get('replay'), reviewQuery.get('token'));
  }catch(error){
