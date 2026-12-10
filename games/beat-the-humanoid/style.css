@@ -45,7 +45,7 @@ header{justify-content:center}.game-title{position:absolute;left:50%;transform:t
 #strategyGroup .strategy[data-strategy=periodic]{--accent:#60abff}#strategyGroup .strategy[data-strategy=age]{--accent:#ffbf4d}#strategyGroup .strategy[data-strategy=uncertainty]{--accent:#bf8bff}#strategyGroup .strategy.active b{color:var(--accent)}
 .hero .hero-arrow.left,.hero .hero-arrow.right{transform:translateY(-50%)!important;rotate:none!important}.hero .hero-arrow svg{transform:none!important}
 .hero-card .character-portrait{animation:heroBob 3.4s ease-in-out infinite}
-@keyframes heroBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
+@keyframes heroBob{0%,100%{transform:translateY(0)}50%{transform:translateY(clamp(-8px, -0.6vw, -3px))}}
 .live-counters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;width:min(100%,1120px);align-self:center}
 .live-counters .live-count{display:flex;align-items:baseline;justify-content:center;white-space:nowrap;gap:12px}
 .live-counters .count-label{font-size:inherit;font-weight:inherit;color:inherit}.live-counters .count-limit{font-size:.65em;color:#90a2b5}
@@ -314,15 +314,36 @@ body.booting > :not(#bootLoading){visibility:hidden!important;pointer-events:non
 #tutorialText{text-align:center;font-size:13px;color:#aebed0;margin:10px 0 0}
 #tutorialModal .settings-actions{margin-top:12px}
 #tutorialClose[hidden]{display:none}
-#hero .hero-card{width:33.333%;height:100%;transition:opacity .18s;cursor:pointer}
-#hero .hero-card .character-portrait,#hero .hero-card #heroMotion{width:100%;height:100%;object-fit:contain;animation:none}
+#hero .hero-card{width:33.333%;height:100%;top:var(--orbit-top, 50%);left:var(--orbit-left, 50%);z-index:var(--orbit-layer);opacity:var(--orbit-opacity, 1);transform:translate(-50%, -50%) scale(var(--orbit-scale, 1))}
+#hero .hero-card :is(.character-portrait, #heroMotion){width:100%;height:100%;object-fit:contain;animation:heroBob 3.4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){#hero .hero-card :is(.character-portrait, #heroMotion){animation:none}}
 #hero .hero-arrow{display:none}
 #setupScreen .strategy-row{height:auto;min-height:65px}
 #strategyGroup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;height:auto}
-#strategyGroup .strategy{position:static;width:100%;height:auto;min-height:65px;transform:none!important;opacity:1!important;background:#14202d;border:1px solid #31465a;padding:7px 3px}
+#strategyGroup .strategy{position:static;width:100%;height:auto;min-height:65px;background:#14202d;border:1px solid #31465a;padding:7px 3px}
 #strategyGroup .strategy.active{border-color:var(--accent);background:#1b3445}
 #strategyGroup .strategy b{font-size:clamp(12px,1.25vw,19px);overflow-wrap:normal;letter-spacing:0}
 #strategyGroup .strategy small{font-size:clamp(10px,1vw,14px);color:#b7c8d7}
+@media (min-width: 801px) {
+ #strategyGroup .strategy {
+  position: absolute;
+  left: var(--orbit-left, 50%);
+  z-index: var(--orbit-layer);
+  width: 31%;
+  transform: translateX(-50%);
+ }
+}
+@media (max-width: 800px) {
+ #hero .hero-card { top: 50%; transform: translate(-50%, -50%); opacity: .65; }
+ #hero .hero-card:nth-child(1) { left: 16.667%; }
+ #hero .hero-card:nth-child(2) { left: 50%; }
+ #hero .hero-card:nth-child(3) { left: 83.333%; }
+ #hero[data-pose=periodic] .hero-card[data-character=periodic],
+ #hero[data-pose=age] .hero-card[data-character=age],
+ #hero[data-pose=uncertainty] .hero-card[data-character=uncertainty] { opacity: 1; }
+ .party-fixed-robot #hero .hero-card:not([hidden]) { left: 50%; }
+ .party-fixed-robot #strategyGroup .strategy:not([hidden]) { grid-column: 2; }
+}
 #liveScreen .live-grid{grid-template-columns:minmax(0,1fr);width:min(100%,1100px);align-self:center}
 #liveScreen .live-grid>.map-card:nth-child(2),#liveDifficulty,#liveScreen .live-count:nth-child(2),#liveScreen .quick-live-hud>label:not(:nth-child(2)),#liveScreen #renderStatus,#liveScreen .pause-hint{display:none!important}
 body:has(#liveScreen.active) .browser-banner,body:has(#liveScreen.active) #padStatus{display:none}
@@ -555,7 +576,7 @@ header .game-title { color: #ffc96f; }
 @media (max-width: 800px) and (orientation: portrait) {
   body:has(#setupScreen.active) > main { padding: 5px 8px 8px; }
   #setupScreen.active {
-    height: calc(100dvh - 60px - env(safe-area-inset-bottom, 0px));
+    height: calc(100svh - 21px - env(safe-area-inset-bottom, 0px));
     min-height: 415px;
     gap: 4px;
   }
@@ -594,7 +615,8 @@ header .game-title { color: #ffc96f; }
   .party-fixed-maze #setupScreen .carousel { grid-template-columns: minmax(0, 1fr); }
   .party-fixed-maze #setupScreen #editorCanvas { grid-column: 1; }
   #setupScreen .maze-name { font-size: 13px; }
-  #setupScreen .hero { height: clamp(44px, 12dvh, 100px); min-height: 0; }
+  #setupScreen .hero { height: clamp(44px, calc(22svh - 92px), 100px); min-height: 0; }
+  #setupScreen .strategy-row { min-height: 0; margin: 0; }
   #setupScreen #strategyGroup { gap: 4px; }
   #setupScreen #strategyGroup .strategy { min-height: 44px; padding: 3px 2px; }
   #setupScreen #strategyGroup .strategy small { display: none; }
@@ -613,7 +635,7 @@ header .game-title { color: #ffc96f; }
     animation: strategy-ticker-scroll 6s linear infinite;
   }
 
-  #setupScreen .setup-actions { grid-template-columns: 1fr auto; gap: 3px 8px; }
+  #setupScreen .setup-actions { grid-template-columns: 1fr auto; row-gap: 11px; column-gap: 8px; }
   #setupScreen .start-challenge-bar { grid-area: 1 / 1 / 2 / -1; }
   #setupScreen #startBtn { min-height: 44px; padding-block: 7px; }
   #setupScreen #experimentReviewBtn { grid-area: 2 / 1; min-height: 36px; font-size: 11px; }
@@ -621,9 +643,8 @@ header .game-title { color: #ffc96f; }
   .party-match #setupScreen #experimentReviewBtn { display: none; }
 }
 
-@media (max-width: 800px) and (orientation: portrait) and (max-height: 620px) {
+@media (max-width: 360px) and (orientation: portrait) {
   #setupScreen .setup-heading { display: none; }
-  #setupScreen .hero { height: 44px; }
 }
 
 

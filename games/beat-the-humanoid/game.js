@@ -441,27 +441,29 @@ const heroCards=Array.from(document.querySelectorAll('.hero-card'));
 const strategyCards=HERO_NAMES.map(name=>document.querySelector('.strategy[data-strategy="'+name+'"]'));
 let heroAngle=0,heroTarget=0,heroSpin=0;
 function updateStrategyTicker(){
- const description=strategyCards[HERO_NAMES.indexOf(strategy)].querySelector('small').textContent;
+ const button=strategyCards[HERO_NAMES.indexOf(strategy)];
+ const name=button.querySelector('b').textContent;
+ const description=button.querySelector('small').textContent;
  const text=document.createElement('span');
- text.textContent=description;
+ text.textContent=name+': '+description;
  $('strategyTicker').replaceChildren(text);
 }
 updateStrategyTicker();
 function positionHeroRing(angle){
  heroAngle=angle;
  heroCards.forEach((card,i)=>{
-  const theta=(i-angle)*2*Math.PI/3,depth=(Math.cos(theta)+1)/2;
-  card.style.left=((i+.5)*100/3)+'%';
-  card.style.top='50%';
-  card.style.transform='translate(-50%,-50%)';
-  card.style.opacity=card.dataset.character===strategy?'1':'.65';
-  card.style.zIndex=String(1+Math.round(depth*100));
+  const theta=(i-angle)*2*Math.PI/3;
+  const depth=(Math.cos(theta)+1)/2;
+  const left=(50+37*Math.sin(theta))+'%';
+  const layer=String(1+Math.round(depth*100));
   const label=strategyCards[i];
-  label.style.left=card.style.left;
-  label.style.opacity='1';
-  label.style.zIndex=card.style.zIndex;
-  label.style.transform='none';
-  label.style.setProperty('--depth',depth);
+  for(const element of [card,label]){
+   element.style.setProperty('--orbit-left',left);
+   element.style.setProperty('--orbit-layer',layer);
+  }
+  card.style.setProperty('--orbit-top',(48+5*depth)+'%');
+  card.style.setProperty('--orbit-scale',.68+.32*depth);
+  card.style.setProperty('--orbit-opacity',.55+.45*depth);
   label.setAttribute('aria-pressed',String(card.dataset.character===strategy));
  });
 }
@@ -482,9 +484,10 @@ function selectHero(name,direction=0){
  strategy=name;updateStrategyTicker();refreshQuick();heroTarget+=delta;$('hero').dataset.pose=name;$('portraitStatus').hidden=true;
  document.querySelectorAll('.strategy').forEach(b=>b.classList.toggle('active',b.dataset.strategy===name));
  const token=++heroSpin,from=heroAngle,to=heroTarget,start=performance.now();
+ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function turn(now){
   if(token!==heroSpin)return;
-  const t=Math.min(1,(now-start)/480),ease=t*t*(3-2*t);
+  const t=reduceMotion?1:Math.min(1,(now-start)/480),ease=t*t*(3-2*t);
   positionHeroRing(from+(to-from)*ease);
   if(t<1)requestAnimationFrame(turn);
   else {heroTarget=HERO_NAMES.indexOf(strategy);positionHeroRing(heroTarget);if($('setupScreen').classList.contains('active'))playHeroMotion(strategy)}
