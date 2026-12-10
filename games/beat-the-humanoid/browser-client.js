@@ -24,6 +24,13 @@ window.browserGame=(()=>{
   });ready.catch(()=>{});return ready;
  }
  const key=c=>c.join(',');
+ const robotClearanceWarning='Keep the robot’s cell and its 8 neighboring cells clear.';
+ const nearRobot=([x,y],[rx,ry])=>Math.max(Math.abs(x-rx),Math.abs(y-ry))<=1;
+ function addsNearRobot(cells,existing,position){
+  const occupied=new Set(existing.map(key));
+  return cells.some(cell=>Array.isArray(cell)&&cell.length===2&&cell.every(Number.isInteger)&&
+   !occupied.has(key(cell))&&nearRobot(cell,position));
+ }
  function validate(maze,objects,peds,difficulty){
   const r=difficulties[difficulty],errors=[];
   if(!maze||!r)return {valid:false,errors:['Unknown maze or difficulty.']};
@@ -31,6 +38,7 @@ window.browserGame=(()=>{
   const used=new Set(),start=key(maze.start),goal=key(maze.goal);
   const free=c=>Array.isArray(c)&&c.length===2&&c.every(Number.isInteger)&&maze.wall_rows[c[1]]?.[c[0]]==='0';
   for(const c of [...objects,...peds]){if(!free(c)||key(c)===start||key(c)===goal||used.has(key(c)))errors.push('Place hazards on distinct open cells away from Start and Goal.');else used.add(key(c))}
+  if(addsNearRobot([...objects,...peds],[],maze.start))errors.push(robotClearanceWarning);
   if(errors.length)return {valid:false,errors};
   const visited=new Set([start]),q=[maze.start];
   for(let i=0;i<q.length;i++){const [x,y]=q[i];for(const n of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){const k=key(n);if(free(n)&&!used.has(k)&&!visited.has(k)){visited.add(k);q.push(n)}}}
@@ -58,6 +66,11 @@ window.browserGame=(()=>{
   if(url==='/api/validate-paused'||url==='/api/resume'){
    if(!running||phase!=='paused'||p.step!==lastFrame?.step)throw Error('The paused step changed.');
    const commit=url==='/api/resume';
+   if(addsNearRobot(p.objects||[],lastFrame.objects||[],lastFrame.position)||
+      addsNearRobot(p.pedestrians||[],lastFrame.people||[],lastFrame.position)){
+    if(commit)throw Error(robotClearanceWarning);
+    return {valid:false,errors:[robotClearanceWarning]};
+   }
    const verdict=await calculate({task:commit?'edit':'validate',layout:p});
    if(commit){if(!verdict.valid)throw Error(verdict.errors.join(' '));phase='running';signal();return {ok:true}}
    return verdict;
@@ -107,5 +120,5 @@ window.browserGame=(()=>{
    }
   }catch(e){running=false;phase='idle';try{await calculate({task:'abort'})}catch(_){}status(label()+' · ERROR: '+e.message);onError(e)}
  }
- return {api,play,validate,portraits}
+ return {api,play,validate,portraits,nearRobot,robotClearanceWarning}
 })();

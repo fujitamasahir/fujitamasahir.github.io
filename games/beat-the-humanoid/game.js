@@ -144,7 +144,8 @@ function refreshQuick(force = false) {
 }
 const colors={wall:'#263647',free:'#101a26',unknown:'#5f6978',memoryFree:'#174247',memoryWall:'#60413a',object:'#f19a43',ped:'#f26970',cyan:'#49e0eb',gold:'#ffca63',robot:'#64b4ff'};
 async function api(url,options={}){return browserGame.api(url,options)}
-function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
+let toastTimer;
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
 function current(){return catalog[mazeIndex]}
 function setTool(t){tool=t;for(const [id,v] of [['objectTool','object'],['pedTool','ped']]){const b=$(id);b.classList.toggle('active',t===v);b.setAttribute('aria-pressed',String(t===v))}}
 const editorCanvas=$('editorCanvas');
@@ -196,7 +197,12 @@ async function place(cell,remove=false,kind=tool){
  const m=current(),[x,y]=cell;if(x<0||y<0||x>=m.width||y>=m.height)return;
  const same=p=>p[0]===x&&p[1]===y,hasO=objects.some(same),hasP=pedestrians.some(same);
  const o=objects.filter(p=>!same(p)),q=pedestrians.filter(p=>!same(p));
- if(!remove&&kind!=='remove'){if(kind==='object'&&!hasO)o.push([x,y]);if(kind==='ped'&&!hasP)q.push([x,y]);}
+ if(!remove&&kind!=='remove'){
+  const alreadyPlaced=kind==='object'?hasO:hasP;
+  if(!alreadyPlaced&&browserGame.nearRobot(cell,m.start)){toast(browserGame.robotClearanceWarning);return}
+  if(kind==='object'&&!hasO)o.push([x,y]);
+  if(kind==='ped'&&!hasP)q.push([x,y]);
+ }
  editing=true;$('startBtn').disabled=true;
  try{const v=await api('/api/validate',{method:'POST',body:JSON.stringify({maze_id:m.id,objects:o,pedestrians:q,difficulty})});if(!v.valid){toast(v.errors.join(' '));return}objects=o;pedestrians=q;renderEditor();quickPlay.feedback('tap')}catch(e){toast(e.message)}finally{editing=false;$('startBtn').disabled=false}
 }
@@ -320,8 +326,9 @@ async function editPaused(cell,kind=pauseTool,removeOnly=false){
  const index=items.findIndex(p=>sameCell(p,cell));
  if(index>=0){pauseUndo.push({draft:clonePauseDraft(pausedDraft),cost:0});items.splice(index,1);recordReplayEdit("Remove "+kind+" at "+x+", "+y);drawPauseEditor();return}
  if(removeOnly)return;
+ if(browserGame.nearRobot(cell,liveState.position)){toast(browserGame.robotClearanceWarning);return}
  const cost=kind==='object'?1:2;if(quickPlay.energy()<cost){toast('Not enough energy for this obstacle.');return}
- if(x<0||y<0||x>=m.width||y>=m.height||m.wall_rows[y][x]!=='0'||sameCell(cell,m.start)||sameCell(cell,m.goal)||sameCell(cell,liveState.position)){toast('Choose an open cell away from Start, Goal and the humanoid.');return}
+ if(x<0||y<0||x>=m.width||y>=m.height||m.wall_rows[y][x]!=='0'||sameCell(cell,m.start)||sameCell(cell,m.goal)){toast('Choose an open cell away from Start and Goal.');return}
  if(other.some(p=>sameCell(p,cell))){toast('Remove the other hazard first.');return}
  if(items.length>=cap){toast('Placement limit reached. Remove an existing '+(kind==='object'?'object':'pedestrian')+' first.');return}
  const draft=pausedDraft;
