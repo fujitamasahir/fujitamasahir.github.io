@@ -181,18 +181,9 @@ body.booting > :not(#bootLoading){visibility:hidden!important;pointer-events:non
  #strategyGroup .strategy b{font-size:12px;letter-spacing:0;overflow-wrap:normal}
  #strategyGroup .strategy small{font-size:12px;color:#b6c7d7}
  #setupScreen .setup-actions{order:3;display:grid;grid-template-columns:1fr;gap:10px;padding:0;min-height:0}
- .start-challenge-bar {
-  position: fixed;
-  z-index: 55;
-  inset: auto 0 0;
-  width: auto;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
-  background: #0b111a;
-  border-top: 1px solid #293c50;
- }
+ .start-challenge-bar { width: 100%; }
  .setup-actions #startBtn{min-height:48px;font-size:clamp(16px,4.5vw,19px)}
- body:has(#setupScreen.active) { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
- .setup-actions .toggle{position:static;grid-row:1;justify-content:center;min-height:44px;font-size:14px;opacity:1}
+ .setup-actions .toggle{position:static;grid-row:2;justify-content:center;min-height:44px;font-size:14px;opacity:1}
  .setup-actions .toggle input{width:20px;height:20px}
  #experimentReviewBtn{grid-row:3;min-height:44px;font-size:13px}
  .browser-banner{position:static;flex-wrap:wrap;padding:10px;font-size:11px;order:9}
@@ -556,4 +547,58 @@ header .game-title { color: #ffc96f; }
   margin: 0;
   color: var(--cyan);
   font-size: clamp(1.3rem, 4vw, 2rem);
+}
+
+/* Fit the setup controls together on the initial phone screen. */
+@media (max-width: 800px) and (orientation: portrait) {
+  body:has(#setupScreen.active) > main { padding: 5px 8px 8px; }
+  #setupScreen.active {
+    height: calc(100dvh - 74px - env(safe-area-inset-bottom, 0px));
+    min-height: 415px;
+    gap: 4px;
+  }
+  #setupScreen :is(.setup-right, .setup-left) { gap: 3px; padding: 5px 6px; }
+  #setupScreen .setup-right { flex: 1 1 0; min-height: 0; }
+  #setupScreen .setup-left, #setupScreen .setup-actions { flex: none; }
+  #setupScreen .setup-heading { font-size: 13px; }
+  #setupScreen .mobile-help, #setupScreen #mazeStrip, #setupScreen #mazeType { display: none; }
+  #setupScreen .maze-footer:has(#validation[hidden]) { display: none; }
+  #setupScreen .maze-footer { margin-top: 0; min-height: 0; }
+  #setupScreen .validation { padding: 1px 3px; font-size: 10px; }
+  #setupScreen .inventory { gap: 4px; }
+  #setupScreen .inventory .tool {
+    min-height: 44px;
+    flex-direction: row;
+    padding: 3px;
+    gap: 4px;
+    font-size: 10px;
+  }
+  #setupScreen .inventory i { width: 13px; height: 16px; }
+  #setupScreen .carousel {
+    flex: 1 1 0;
+    grid-template: minmax(0, 1fr) auto / 44px minmax(0, 1fr) 44px;
+    gap: 2px 5px;
+  }
+  #setupScreen #editorCanvas { height: 100%; min-height: 0; aspect-ratio: auto; background: #0d141e; }
+  #setupScreen .carousel #prevMaze { grid-area: 2 / 1; }
+  #setupScreen .carousel .maze-legend { grid-area: 2 / 2; }
+  #setupScreen .carousel #nextMaze { grid-area: 2 / 3; }
+  #setupScreen .maze-name { font-size: 13px; }
+  #setupScreen .maze-legend { font-size: 10px; }
+  #setupScreen .hero { height: clamp(44px, 12dvh, 100px); min-height: 0; }
+  #setupScreen #strategyGroup { gap: 4px; }
+  #setupScreen #strategyGroup .strategy { min-height: 44px; padding: 3px 2px; }
+  #setupScreen #strategyGroup .strategy small { display: none; }
+
+  #setupScreen .setup-actions { grid-template-columns: 1fr auto; gap: 3px 8px; }
+  #setupScreen .start-challenge-bar { grid-area: 1 / 1 / 2 / -1; }
+  #setupScreen #startBtn { min-height: 44px; padding-block: 7px; }
+  #setupScreen #experimentReviewBtn { grid-area: 2 / 1; min-height: 36px; font-size: 11px; }
+  #setupScreen .setup-actions .toggle { grid-area: 2 / 2; min-height: 36px; padding-inline: 5px; font-size: 11px; }
+  .party-match #setupScreen #experimentReviewBtn { display: none; }
+}
+
+@media (max-width: 800px) and (orientation: portrait) and (max-height: 620px) {
+  #setupScreen .setup-heading { display: none; }
+  #setupScreen .hero { height: 44px; }
 }
