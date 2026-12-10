@@ -440,6 +440,13 @@ const HERO_NAMES=['periodic','age','uncertainty'];
 const heroCards=Array.from(document.querySelectorAll('.hero-card'));
 const strategyCards=HERO_NAMES.map(name=>document.querySelector('.strategy[data-strategy="'+name+'"]'));
 let heroAngle=0,heroTarget=0,heroSpin=0;
+function updateStrategyTicker(){
+ const description=strategyCards[HERO_NAMES.indexOf(strategy)].querySelector('small').textContent;
+ const text=document.createElement('span');
+ text.textContent=description;
+ $('strategyTicker').replaceChildren(text);
+}
+updateStrategyTicker();
 function positionHeroRing(angle){
  heroAngle=angle;
  heroCards.forEach((card,i)=>{
@@ -472,7 +479,7 @@ function selectHero(name,direction=0){
  stopHeroMotion();
  const previous=HERO_NAMES.indexOf(strategy),next=HERO_NAMES.indexOf(name);
  const delta=direction||((next-previous+3)%3===1?1:-1);
- strategy=name;refreshQuick();heroTarget+=delta;$('hero').dataset.pose=name;$('portraitStatus').hidden=true;
+ strategy=name;updateStrategyTicker();refreshQuick();heroTarget+=delta;$('hero').dataset.pose=name;$('portraitStatus').hidden=true;
  document.querySelectorAll('.strategy').forEach(b=>b.classList.toggle('active',b.dataset.strategy===name));
  const token=++heroSpin,from=heroAngle,to=heroTarget,start=performance.now();
  function turn(now){
